@@ -42,8 +42,8 @@ public partial class NotchWindow
         var state = Sub();
         // Neben dem Logo ist bei zwei Kacheln nur Platz für die Balken.
         var wide = w > 1 && h > 1;
-        var (sessionRow, session) = LimitBar("5 Std", wide);
-        var (weekRow, week) = LimitBar("Woche", wide);
+        var (sessionRow, session) = LimitBar(T("5 Std"), wide);
+        var (weekRow, week) = LimitBar(T("Woche"), wide);
         weekRow.Margin = new(0, wide ? 10 : 6, 0, 0);
         faces[id] = () =>
         {
@@ -83,26 +83,26 @@ public partial class NotchWindow
     (string Text, Brush? Dot) StatusOf(AgentChat chat, bool brief)
     {
         int waiting = chat.Runs.Count(r => r.State == RunState.Waiting), busy = chat.Runs.Count(r => r.State == RunState.Busy);
-        if (waiting > 0) return (waiting == 1 ? "Wartet" : $"{waiting} warten", Res("Amber"));
-        if (chat.Unread) return (brief ? "Antwort" : "Neue Antwort", Res("Amber"));
-        if (chat.Busy) return (brief ? "Arbeitet" : chat.Status, Green);
-        if (busy > 0) return (busy == 1 ? brief ? "Arbeitet" : "Arbeitet …" : brief ? $"{busy} aktiv" : $"{busy} arbeiten", Green);
-        return ("Bereit", null);
+        if (waiting > 0) return (waiting == 1 ? T("Wartet") : T("{0} warten", waiting), Res("Amber"));
+        if (chat.Unread) return (brief ? T("Antwort") : T("Neue Antwort"), Res("Amber"));
+        if (chat.Busy) return (brief ? T("Arbeitet") : chat.Status, Green);
+        if (busy > 0) return (busy == 1 ? brief ? T("Arbeitet") : T("Arbeitet …") : brief ? T("{0} aktiv", busy) : T("{0} arbeiten", busy), Green);
+        return (T("Bereit"), null);
     }
 
     static string AgentTip(AgentChat chat, string status)
     {
         var lines = new List<string> { $"{chat.Name}  ·  {status}" };
-        lines.AddRange(chat.Runs.Where(r => r.State != RunState.Idle).Take(6).Select(r => $"{(r.State == RunState.Waiting ? "Wartet" : "Arbeitet")}: {Short(r.Name, 48)}"));
-        if (chat.Limits is not { } l) lines.Add("Limits noch nicht bekannt");
-        else foreach (var (name, limit) in new[] { ("5 Stunden", l.Session), ("Woche", l.Week) })
-            if (limit is { } x) lines.Add($"{name}: {Math.Round(x.Now * 100)} % verbraucht{(ResetText(x, true) is { } until ? $", {until}" : "")}");
+        lines.AddRange(chat.Runs.Where(r => r.State != RunState.Idle).Take(6).Select(r => $"{(r.State == RunState.Waiting ? T("Wartet") : T("Arbeitet"))}: {Short(r.Name, 48)}"));
+        if (chat.Limits is not { } l) lines.Add(T("Limits noch nicht bekannt"));
+        else foreach (var (name, limit) in new[] { (T("5 Stunden"), l.Session), (T("Woche"), l.Week) })
+            if (limit is { } x) lines.Add(T("{0}: {1} verbraucht", name, Percent(x.Now * 100)) + (ResetText(x, true) is { } until ? $", {until}" : ""));
         return string.Join("\n", lines);
     }
 
     /// <summary>An einem anderen Tag reicht in der Kachel der Wochentag.</summary>
     static string? ResetText(Limit l, bool exact = false) => l.Resets is not { } at || at < DateTimeOffset.Now ? null
-        : at.LocalDateTime.Date == DateTime.Today ? $"bis {at.LocalDateTime:HH:mm}" : $"bis {at.LocalDateTime.ToString(exact ? "dddd HH:mm" : "ddd", Swiss)}";
+        : at.LocalDateTime.Date == DateTime.Today ? T("bis {0}", at.LocalDateTime.ToString("HH:mm")) : T("bis {0}", at.LocalDateTime.ToString(exact ? "dddd HH:mm" : "ddd", Lang.Culture));
 
     Brush LimitColor(double used, Brush normal) => used >= 0.9 ? Red : used >= 0.75 ? Res("Amber") : normal;
 
@@ -129,7 +129,7 @@ public partial class NotchWindow
 
         if (w == 1)
         {
-            faces["date"] = () => { var n = DateTime.Now; day.Text = n.ToString("dddd", Swiss)[..2].ToUpper(Swiss); number.Text = n.Day.ToString(); month.Text = n.ToString("MMMM", Swiss); };
+            faces["date"] = () => { var n = DateTime.Now; day.Text = n.ToString("dddd", Lang.Culture)[..(Lang.Code == "de" ? 2 : 3)].ToUpper(Lang.Culture); number.Text = n.Day.ToString(); month.Text = n.ToString("MMMM", Lang.Culture); };
             return small ? Column(day, number) : Column(day, number, Centered(month, 0));
         }
         if (h == 1)
@@ -139,9 +139,9 @@ public partial class NotchWindow
             faces["date"] = () =>
             {
                 var n = DateTime.Now;
-                day.Text = n.ToString(w == 2 ? "ddd" : "dddd", Swiss).TrimEnd('.');
+                day.Text = n.ToString(w == 2 ? "ddd" : "dddd", Lang.Culture).TrimEnd('.');
                 number.Text = n.Day.ToString();
-                month.Text = w == 2 ? n.ToString("MMMM", Swiss) : $"{n.ToString("MMMM yyyy", Swiss)}  ·  KW {System.Globalization.ISOWeek.GetWeekOfYear(n)}";
+                month.Text = w == 2 ? n.ToString("MMMM", Lang.Culture) : $"{n.ToString("MMMM yyyy", Lang.Culture)}  ·  {T("KW {0}", System.Globalization.ISOWeek.GetWeekOfYear(n))}";
             };
             return Beside(number, day, month);
         }
@@ -154,7 +154,7 @@ public partial class NotchWindow
             var n = DateTime.Now;
             if (n.Date == shown) return;
             shown = n.Date;
-            day.Text = n.ToString("dddd", Swiss); number.Text = n.Day.ToString(); month.Text = n.ToString("MMMM", Swiss);
+            day.Text = n.ToString("dddd", Lang.Culture); number.Text = n.Day.ToString(); month.Text = n.ToString("MMMM", Lang.Culture);
             FillCalendar(calendar, shown);
         };
         if (w == 2) return calendar;
@@ -174,7 +174,7 @@ public partial class NotchWindow
         var days = DateTime.DaysInMonth(today.Year, today.Month);
         for (var c = 0; c < 7; c++) grid.ColumnDefinitions.Add(new() { Width = new(cell) });
         for (var r = 0; r <= (lead + days + 6) / 7; r++) grid.RowDefinitions.Add(new() { Height = new(cell) });
-        for (var c = 0; c < 7; c++) Put("MDMDFSS"[c].ToString(), 0, c, "Faint");
+        for (var c = 0; c < 7; c++) Put(T("MDMDFSS")[c].ToString(), 0, c, "Faint");
         for (var d = 1; d <= days; d++)
         {
             int at = lead + d - 1, row = at / 7 + 1, col = at % 7;
@@ -205,7 +205,7 @@ public partial class NotchWindow
         var time = beside ? Caption("", 19) : Text(w > 1 ? 25 : 11.5, FontWeights.SemiBold, "Ink");
         System.Windows.Documents.Typography.SetNumeralAlignment(time, FontNumeralAlignment.Tabular);
         var icon = Glyph("", 13, "Ink");
-        var title = Caption("Fokus", w > 1 ? 15 : 13);
+        var title = Caption(T("Fokus"), w > 1 ? 15 : 13);
         var state = Sub();
         faces["focus"] = () =>
         {
@@ -214,7 +214,7 @@ public partial class NotchWindow
             ring.Value = Timer.Active ? Timer.Left / Timer.Total : 0;
             ring.Fill = Res(Timer.Running ? "Amber" : "Muted");
             icon.Text = Timer.Running ? "\uE769" : "\uE768";
-            state.Text = Timer.Running ? $"bis {DateTime.Now + Timer.Left:HH:mm}" : Timer.Active ? "Pause" : "Bereit";
+            state.Text = Timer.Running ? T("bis {0}", (DateTime.Now + Timer.Left).ToString("HH:mm")) : Timer.Active ? T("Pause|Zustand") : T("Bereit");
         };
         if (beside) return Beside(Layer(ring, icon), time, state);
         var dial = Layer(ring, time);
@@ -236,8 +236,8 @@ public partial class NotchWindow
             ring.Fill = Res(Volume.Muted ? "Faint" : "Ink");
             icon.Text = VolumeGlyph(Volume.Percent, Volume.Muted);
             icon.Foreground = Res(Volume.Muted ? "Muted" : "Ink");
-            percent.Text = Volume.Muted ? "Stumm" : $"{Volume.Percent} %";
-            device.Text = Volume.Available ? Volume.Device : "Kein Gerät";
+            percent.Text = Volume.Muted ? T("Stumm") : Percent(Volume.Percent);
+            device.Text = Volume.Available ? Volume.Device : T("Kein Gerät");
         };
         var dial = Layer(ring, icon);
         if (w == 1) return h == 1 ? dial : Column(dial, Centered(percent, 8), Centered(device, 0));
@@ -250,7 +250,7 @@ public partial class NotchWindow
         var big = w > 1 && h > 1;
         var percent = Text(big ? 30 : 14, FontWeights.SemiBold, "Ink");
         var bolt = Glyph("", big ? 14 : 9, "Muted");
-        var title = Caption("Akku", big ? 15 : 13);
+        var title = Caption(T("Akku"), big ? 15 : 13);
         var state = Sub();
         faces["battery"] = () =>
         {
@@ -259,13 +259,12 @@ public partial class NotchWindow
             var plugged = p.PowerLineStatus == Forms.PowerLineStatus.Online;
             ring.Value = none ? 1 : p.BatteryLifePercent;
             ring.Fill = plugged ? Green : p.BatteryLifePercent <= 0.2 ? Red : Res("Ink");
-            percent.Text = none ? "Netz" : Math.Round(p.BatteryLifePercent * 100).ToString();
+            percent.Text = none ? T("Netz") : Math.Round(p.BatteryLifePercent * 100).ToString();
             bolt.Text = plugged ? "\uE945" : "";
             bolt.Visibility = plugged && !none ? Visibility.Visible : Visibility.Collapsed;
             // Windows kennt die Restzeit erst nach einer Weile, bis dahin -1.
             var left = TimeSpan.FromSeconds(Math.Max(0, p.BatteryLifeRemaining));
-            state.Text = plugged ? "Am Netz" : left > TimeSpan.Zero ? $"noch {(int)left.TotalHours}:{left.Minutes:00} h" : "Im Akkubetrieb";
-            if (w == 1 && state.Text == "Im Akkubetrieb") state.Text = "Akku";
+            state.Text = plugged ? T("Am Netz") : left > TimeSpan.Zero ? T("noch {0} h", $"{(int)left.TotalHours}:{left.Minutes:00}") : w == 1 ? T("Akku") : T("Im Akkubetrieb");
         };
         var dial = Layer(ring, Column(percent, bolt));
         if (w == 1) return h == 1 ? dial : Column(dial, Centered(title, 8), Centered(state, 0));
@@ -369,7 +368,7 @@ public partial class NotchWindow
         var bar = new Grid { Height = height, Margin = new(0, tall ? 4 : 2, 0, 0), Children = { new Border { CornerRadius = radius, Background = Res("Faint"), Opacity = 0.5 }, share } };
         return (new StackPanel { Children = { new Grid { Children = { name, value } }, bar } }, v =>
         {
-            value.Text = Math.Round(v * 100) + (w > 1 ? " %" : "");
+            value.Text = w > 1 ? Percent(v * 100) : Math.Round(v * 100).ToString();
             used.Width = new(v, GridUnitType.Star); free.Width = new(1 - v, GridUnitType.Star);
             fill.Background = v > 0.9 ? Red : Res("Ink");
         }, name, value, fill);

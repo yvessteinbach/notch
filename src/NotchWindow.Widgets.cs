@@ -128,6 +128,7 @@ public partial class NotchWindow
     {
         var on = _editing && _tab == 0;
         EditDone.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        Gear.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         ShowOpenHud();
     }
 
@@ -224,7 +225,7 @@ public partial class NotchWindow
     {
         var frame = new Rectangle { RadiusX = 16, RadiusY = 16, Stroke = Res("Hover"), StrokeThickness = 1.5, StrokeDashArray = [4, 4] };
         var plus = Glyph("\uE710", 14, "Faint");
-        var tile = new Grid { Width = TileSize, Height = TileSize, Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Widget hinzufügen", Children = { frame, plus } };
+        var tile = new Grid { Width = TileSize, Height = TileSize, Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = T("Widget hinzufügen"), Children = { frame, plus } };
         tile.MouseEnter += (_, _) => { frame.Stroke = Res("Faint"); plus.Foreground = Res("Ink"); };
         tile.MouseLeave += (_, _) => { frame.Stroke = Res("Hover"); plus.Foreground = Res("Faint"); };
         tile.MouseLeftButtonUp += (_, _) => { _slot = slot; Select(PagePicker); };
@@ -240,7 +241,7 @@ public partial class NotchWindow
         var remove = new Button
         {
             Style = (Style)FindResource("IconButton"), Content = "\uE711", FontSize = 8, Width = 20, Height = 20, Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3E)),
-            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new(-4, -4, 0, 0), Visibility = Visibility.Hidden, ToolTip = "Widget entfernen"
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new(-4, -4, 0, 0), Visibility = Visibility.Hidden, ToolTip = T("Widget entfernen")
         };
         remove.Click += (_, _) => SetWidget(area.Slot, "");
         var edges = EdgesOf(id, area);
@@ -439,13 +440,13 @@ public partial class NotchWindow
         if (!_apps.IsCompleted)
         {
             FillGroup(PickerAppsHead, PickerList, [], query);
-            PickerInfo.Text = "Apps werden geladen …";
+            PickerInfo.Text = T("Apps werden geladen …");
             PickerInfo.Visibility = Visibility.Visible;
         }
         var apps = await _apps;
         if (run != _pickerRun) return;
         var found = widgets + FillGroup(PickerAppsHead, PickerList, apps.Select(Notch.Widgets.AppId), query);
-        PickerInfo.Text = "Nichts gefunden";
+        PickerInfo.Text = T("Nichts gefunden");
         PickerInfo.Visibility = found == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

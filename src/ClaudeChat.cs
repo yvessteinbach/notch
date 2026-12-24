@@ -8,7 +8,7 @@ public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude"
 {
     protected override string? SavedFolder { get => settings.ClaudeFolder; set { settings.ClaudeFolder = value; settings.Save(); } }
     protected override string? FindCli() => InPath("claude.exe", "claude.cmd");
-    protected override string Missing => "Die Claude-CLI wurde nicht gefunden. Installiere Claude Code und versuche es nochmals.";
+    protected override string Missing => T("Die Claude-CLI wurde nicht gefunden. Installiere Claude Code und versuche es nochmals.");
 
     // Freigaben laufen wie in der CLI eingestellt. Was nachfragen müsste, wird hier abgelehnt.
     protected override IEnumerable<string> Arguments() =>
@@ -45,7 +45,7 @@ public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude"
                 {
                     var block = ev.GetProperty("content_block");
                     if (Str(block, "type") == "tool_use") Show(ToolText(Str(block, "name") ?? ""));
-                    else if (Str(block, "type") == "thinking") Show("Denkt nach …");
+                    else if (Str(block, "type") == "thinking") Show(T("Denkt nach …"));
                     else if (Str(block, "type") == "text") Break();
                 }
                 else if (Str(ev, "type") == "content_block_delta" && ev.GetProperty("delta") is var d && Str(d, "type") == "text_delta") Append(Str(d, "text"));
@@ -54,7 +54,7 @@ public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude"
                 var error = j.TryGetProperty("is_error", out var isError) && isError.ValueKind == JsonValueKind.True;
                 var result = Str(j, "result") ?? "";
                 if (Stopping) { Stopped(); break; }
-                if (error || Str(j, "subtype") is not (null or "success")) { Fail(result == "" ? "Claude konnte nicht antworten." : result); break; }
+                if (error || Str(j, "subtype") is not (null or "success")) { Fail(result == "" ? T("{0} konnte nicht antworten.", Name) : result); break; }
                 // Ohne Teilstücke (z. B. bei Slash-Befehlen) steht der Text nur im Ergebnis.
                 if (!HasAnswer) Append(result);
                 Done(j.TryGetProperty("permission_denials", out var denied) && denied.ValueKind == JsonValueKind.Array ? denied.EnumerateArray().Select(x => Str(x, "tool_name")).ToArray() : []);
@@ -117,12 +117,12 @@ public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude"
 
     static string ToolText(string tool) => tool switch
     {
-        "Read" => "Liest eine Datei …",
-        "Glob" or "Grep" or "ToolSearch" => "Sucht …",
-        "WebSearch" or "WebFetch" => "Sucht im Web …",
-        "Bash" or "PowerShell" => "Führt einen Befehl aus …",
-        "Edit" or "Write" => "Bearbeitet eine Datei …",
-        _ when tool.StartsWith("mcp__") && tool.Split("__") is [_, var server, ..] => $"Nutzt {server} …",
-        _ => $"Nutzt {tool} …"
+        "Read" => T("Liest eine Datei …"),
+        "Glob" or "Grep" or "ToolSearch" => T("Sucht …"),
+        "WebSearch" or "WebFetch" => T("Sucht im Web …"),
+        "Bash" or "PowerShell" => T("Führt einen Befehl aus …"),
+        "Edit" or "Write" => T("Bearbeitet eine Datei …"),
+        _ when tool.StartsWith("mcp__") && tool.Split("__") is [_, var server, ..] => T("Nutzt {0} …", server),
+        _ => T("Nutzt {0} …", tool)
     };
 }

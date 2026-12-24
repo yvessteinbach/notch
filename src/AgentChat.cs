@@ -19,7 +19,7 @@ public sealed class ChatMessage(ChatRole role, string text = "") : Observable
 /// </summary>
 public abstract partial class AgentChat(string id, string name) : IDisposable
 {
-    protected const string Style = "Du antwortest in einem kleinen Popup am Bildschirmrand. Fasse dich kurz und verzichte auf Tabellen.";
+    protected static string Style => T("Du antwortest in einem kleinen Popup am Bildschirmrand. Fasse dich kurz und verzichte auf Tabellen.");
 
     Process? _proc;
     ChatMessage? _answer;
@@ -70,7 +70,7 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
         Messages.Add(new(ChatRole.User, text.Trim()));
         _answer = null;
         Stopping = false;
-        SetState(true, "Denkt nach …");
+        SetState(true, T("Denkt nach …"));
         try
         {
             var started = _proc is not { HasExited: false };
@@ -80,7 +80,7 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
         catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             Log.Write($"{Name} senden", e);
-            Fail($"{Name} liess sich nicht starten. " + e.Message);
+            Fail(T("{0} liess sich nicht starten. {1}", Name, e.Message));
         }
     }
 
@@ -125,7 +125,7 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
         // Ohne Ergebnis beendet: Das Gespräch lässt sich vielleicht nicht fortsetzen, also frisch beginnen.
         SessionId = null;
         if (Stopping) Stopped();
-        else Fail(_lastError == "" ? $"{Name} wurde unerwartet beendet." : _lastError);
+        else Fail(_lastError == "" ? T("{0} wurde unerwartet beendet.", Name) : _lastError);
     }
 
     // ---------- Bausteine für Handle ----------
@@ -138,16 +138,16 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
         if (string.IsNullOrEmpty(text)) return;
         if (_answer == null) Messages.Add(_answer = new(ChatRole.Agent));
         _answer.Text += text;
-        if (Status != "Schreibt …") Show("Schreibt …");
+        if (Status != T("Schreibt …")) Show(T("Schreibt …"));
     }
     /// <summary>Ein neuer Textblock derselben Antwort beginnt.</summary>
     protected void Break() { if (_answer is { Text: not "" } a) a.Text += "\n\n"; }
     protected void Show(string status) { if (!Stopping) SetState(Busy, status); }
-    protected void Stopped() { Note("Gestoppt."); SetState(false); }
+    protected void Stopped() { Note(T("Gestoppt.")); SetState(false); }
     protected void Done(IEnumerable<string?> denied)
     {
         var names = denied.Where(x => x != null).Distinct().ToArray();
-        if (names.Length > 0) Note($"Nicht erlaubt: {string.Join(", ", names)}. Im Terminal kannst du es freigeben.");
+        if (names.Length > 0) Note(T("Nicht erlaubt: {0}. Im Terminal kannst du es freigeben.", string.Join(", ", names)));
         SetState(false);
         Finished?.Invoke(true);
     }
@@ -161,7 +161,7 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
     {
         if (!Busy || Stopping || _proc is not { } p) return;
         Stopping = true;
-        SetState(true, "Stoppt …");
+        SetState(true, T("Stoppt …"));
         try { await InterruptCore(); }
         catch (Exception e) when (e is IOException or InvalidOperationException) { Log.Write($"{Name} stoppen", e); }
         await Task.Delay(3000);

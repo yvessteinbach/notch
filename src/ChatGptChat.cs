@@ -13,7 +13,7 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
 
     protected override string? SavedFolder { get => settings.ChatGptFolder; set { settings.ChatGptFolder = value; settings.Save(); } }
     protected override string? FindCli() => InPath("codex.exe", "codex.cmd");
-    protected override string Missing => "Die Codex-CLI wurde nicht gefunden. Installiere sie, melde dich mit «codex login» an und versuche es nochmals.";
+    protected override string Missing => T("Die Codex-CLI wurde nicht gefunden. Installiere sie, melde dich mit «codex login» an und versuche es nochmals.");
     protected override IEnumerable<string> Arguments() => ["app-server"];
     protected override IEnumerable<string> ResumeArguments(string session) => ["resume", session];
 
@@ -65,7 +65,7 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
             if (id == Interrupt || !Busy) return;
             // Ein Gespräch, das sich nicht fortsetzen lässt, soll das nächste nicht blockieren.
             if (id == OpenThread) SessionId = null;
-            Fail(Str(error, "message") ?? "ChatGPT konnte nicht antworten.");
+            Fail(Str(error, "message") ?? T("{0} konnte nicht antworten.", Name));
             return;
         }
         var result = j.GetProperty("result");
@@ -94,10 +94,10 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
     {
         (string? What, object? Result) no = method switch
         {
-            "item/commandExecution/requestApproval" => ("Befehl", new { decision = "decline" }),
-            "item/fileChange/requestApproval" => ("Datei ändern", new { decision = "decline" }),
-            "item/permissions/requestApproval" => ("Zugriff", new { permissions = new { }, scope = "turn" }),
-            "mcpServer/elicitation/request" => (Str(p, "serverName") ?? "Werkzeug", new { action = "decline", content = (object?)null, _meta = (object?)null }),
+            "item/commandExecution/requestApproval" => (T("Befehl"), new { decision = "decline" }),
+            "item/fileChange/requestApproval" => (T("Datei ändern"), new { decision = "decline" }),
+            "item/permissions/requestApproval" => (T("Zugriff"), new { permissions = new { }, scope = "turn" }),
+            "mcpServer/elicitation/request" => (Str(p, "serverName") ?? T("Werkzeug"), new { action = "decline", content = (object?)null, _meta = (object?)null }),
             _ => (null, null)
         };
         if (no.What != null) _denied.Add(no.What);
@@ -113,12 +113,12 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
                 switch (Str(item, "type"))
                 {
                     case "agentMessage": Break(); break;
-                    case "reasoning": Show("Denkt nach …"); break;
-                    case "commandExecution": Show("Führt einen Befehl aus …"); break;
-                    case "fileChange": Show("Bearbeitet eine Datei …"); break;
-                    case "webSearch": Show("Sucht im Web …"); break;
-                    case "imageGeneration": Show("Zeichnet ein Bild …"); break;
-                    case "mcpToolCall": Show($"Nutzt {Str(item, "server")} …"); break;
+                    case "reasoning": Show(T("Denkt nach …")); break;
+                    case "commandExecution": Show(T("Führt einen Befehl aus …")); break;
+                    case "fileChange": Show(T("Bearbeitet eine Datei …")); break;
+                    case "webSearch": Show(T("Sucht im Web …")); break;
+                    case "imageGeneration": Show(T("Zeichnet ein Bild …")); break;
+                    case "mcpToolCall": Show(T("Nutzt {0} …", Str(item, "server"))); break;
                 }
                 break;
             case "item/agentMessage/delta":
@@ -127,7 +127,7 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
             case "turn/completed":
                 var turn = p.GetProperty("turn");
                 if (Stopping || Str(turn, "status") == "interrupted") Stopped();
-                else if (Str(turn, "status") == "failed") Fail((turn.TryGetProperty("error", out var e) ? Str(e, "message") : null) ?? "ChatGPT konnte nicht antworten.");
+                else if (Str(turn, "status") == "failed") Fail((turn.TryGetProperty("error", out var e) ? Str(e, "message") : null) ?? T("{0} konnte nicht antworten.", Name));
                 else Done(_denied);
                 break;
         }

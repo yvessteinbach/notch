@@ -22,7 +22,7 @@ internal static class Widgets
     static bool IsKnown(string w) => BuiltIn.Any(b => b.Id == w) || AppOf(w) != null;
     public static string AppId(AppEntry a) => $"app|{a.Id}|{a.Name}";
     public static AppEntry? AppOf(string w) => w.Split('|', 3) is ["app", { Length: > 0 } id, var name] ? new(id, name) : null;
-    public static string NameOf(string w) => AppOf(w)?.Name ?? BuiltIn.FirstOrDefault(b => b.Id == w).Name ?? "";
+    public static string NameOf(string w) => AppOf(w)?.Name ?? T(BuiltIn.FirstOrDefault(b => b.Id == w).Name ?? "");
 }
 
 internal sealed record AppEntry(string Id, string Name)

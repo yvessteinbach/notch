@@ -26,12 +26,12 @@
       <Grid x:Name="Full" Width="640" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed">
         <Grid.RowDefinitions><RowDefinition Height="50"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal" Margin="16,12,0,0" VerticalAlignment="Top">
-          <RadioButton x:Name="Tab0" Style="{StaticResource Tab}" Tag="&#xE80F;" Content="Start" Checked="OnTab" GroupName="t"/>
-          <RadioButton x:Name="Tab1" Style="{StaticResource Tab}" Tag="&#xE8B7;" Content="Ablage" Checked="OnTab" GroupName="t"/>
-          <RadioButton x:Name="Tab2" Style="{StaticResource Tab}" Tag="&#xE8C8;" Content="Kopiert" Checked="OnTab" GroupName="t"/>
-          <RadioButton x:Name="Tab3" Style="{StaticResource Tab}" Tag="&#xE916;" Content="Fokus" Checked="OnTab" GroupName="t"/>
+          <RadioButton x:Name="Tab0" Style="{StaticResource Tab}" Tag="&#xE80F;" Content="{l:Tr 'Start'}" Checked="OnTab" GroupName="t"/>
+          <RadioButton x:Name="Tab1" Style="{StaticResource Tab}" Tag="&#xE8B7;" Checked="OnTab" GroupName="t"/>
+          <RadioButton x:Name="Tab2" Style="{StaticResource Tab}" Tag="&#xE8C8;" Content="{l:Tr 'Kopiert|Reiter'}" Checked="OnTab" GroupName="t"/>
+          <RadioButton x:Name="Tab3" Style="{StaticResource Tab}" Tag="&#xE916;" Content="{l:Tr 'Fokus'}" Checked="OnTab" GroupName="t"/>
         </StackPanel>
-        <StackPanel x:Name="HudOpen" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Height="18" Margin="0,17,24,0" Visibility="Collapsed">
+        <StackPanel x:Name="HudOpen" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Height="18" Margin="0,17,54,0" Visibility="Collapsed">
           <TextBlock x:Name="HudIcon" FontFamily="{StaticResource Icons}" FontSize="14" VerticalAlignment="Center"/>
           <TextBlock x:Name="HudText" MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="9,0,0,1"/>
           <Grid x:Name="HudTrack" Width="96" Height="5" VerticalAlignment="Center" Margin="10,0,0,0">
@@ -40,12 +40,13 @@
           </Grid>
           <TextBlock x:Name="HudValue" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" MinWidth="26" TextAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,1"/>
         </StackPanel>
-        <StackPanel x:Name="Status" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,17,24,0">
+        <StackPanel x:Name="Status" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,17,54,0">
           <l:BatteryIcon x:Name="Battery" Width="27" Height="13" VerticalAlignment="Center" Margin="0,3,12,0"/>
           <TextBlock x:Name="Clock" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
         </StackPanel>
 
-        <Button x:Name="EditDone" Style="{StaticResource TextButton}" Content="Fertig" Background="{StaticResource Amber}" Foreground="#1A1200" FontWeight="SemiBold" Height="28" Padding="16,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,24,0" Visibility="Collapsed" Click="OnEditDone"/>
+        <Button x:Name="Gear" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="14" Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,18,0" Click="OnSettings" ToolTip="{l:Tr 'Einstellungen'}"/>
+        <Button x:Name="EditDone" Style="{StaticResource TextButton}" Content="{l:Tr 'Fertig'}" Background="{StaticResource Amber}" Foreground="#1A1200" FontWeight="SemiBold" Height="28" Padding="16,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,24,0" Visibility="Collapsed" Click="OnEditDone"/>
 
         <!-- Start -->
         <Grid x:Name="Page0" Grid.Row="1" Margin="24,8,24,22">
@@ -70,9 +71,9 @@
                   <TextBlock x:Name="TimeEnd" FontSize="11" Foreground="{StaticResource Muted}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
                 </Grid>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,-3,0,-4">
-                  <Button Style="{StaticResource IconButton}" Content="&#xF8AC;" Click="OnPrevious" ToolTip="Zurück"/>
-                  <Button x:Name="PlayButton" Style="{StaticResource IconButton}" FontSize="20" Width="40" Height="40" Margin="10,0" Click="OnPlayPause" ToolTip="Wiedergabe / Pause"/>
-                  <Button Style="{StaticResource IconButton}" Content="&#xF8AD;" Click="OnNext" ToolTip="Weiter"/>
+                  <Button Style="{StaticResource IconButton}" Content="&#xF8AC;" Click="OnPrevious" ToolTip="{l:Tr 'Zurück|Musik'}"/>
+                  <Button x:Name="PlayButton" Style="{StaticResource IconButton}" FontSize="20" Width="40" Height="40" Margin="10,0" Click="OnPlayPause" ToolTip="{l:Tr 'Wiedergabe / Pause'}"/>
+                  <Button Style="{StaticResource IconButton}" Content="&#xF8AD;" Click="OnNext" ToolTip="{l:Tr 'Weiter|Musik'}"/>
                 </StackPanel>
               </StackPanel>
             </Grid>
@@ -86,8 +87,8 @@
           <Grid x:Name="ShelfEmpty">
             <Rectangle x:Name="DropFrame" RadiusX="16" RadiusY="16" Stroke="#4A4A4E" StrokeThickness="1.5" StrokeDashArray="4 4"/>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-              <TextBlock Text="Dateien hierher ziehen" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-              <TextBlock Text="Sie bleiben, wo sie sind. Hier liegt nur ein Verweis." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"/>
+              <TextBlock Text="{l:Tr 'Dateien hierher ziehen'}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+              <TextBlock Text="{l:Tr 'Sie bleiben, wo sie sind. Hier liegt nur ein Verweis.'}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"/>
             </StackPanel>
           </Grid>
           <ScrollViewer x:Name="ShelfScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden" Focusable="False" PreviewMouseWheel="OnShelfWheel">
@@ -99,7 +100,7 @@
                   <Border x:Name="Back" CornerRadius="14" Background="{StaticResource Raised}" BorderThickness="1.5" BorderBrush="Transparent"/>
                   <Image Source="{Binding Icon}" Width="56" Height="56" VerticalAlignment="Top" Margin="0,14,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                   <TextBlock Text="{Binding Name}" FontSize="11.5" TextAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Bottom" Margin="9,0,9,13"/>
-                  <Button x:Name="X" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="9" Width="22" Height="22" Background="#3A3A3E" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Visibility="Hidden" Click="OnTileRemove" ToolTip="Aus der Ablage nehmen"/>
+                  <Button x:Name="X" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="9" Width="22" Height="22" Background="#3A3A3E" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Visibility="Hidden" Click="OnTileRemove" ToolTip="{l:Tr 'Aus der Ablage nehmen'}"/>
                 </Grid>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding Selected}" Value="True"><Setter TargetName="Back" Property="BorderBrush" Value="{StaticResource Amber}"/></DataTrigger>
@@ -114,9 +115,9 @@
           <Grid x:Name="ShelfActions" Grid.Row="1" Margin="0,12,0,0">
             <TextBlock x:Name="ShelfInfo" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-              <Button x:Name="ZipButton" Style="{StaticResource TextButton}" Content="Als ZIP packen" Click="OnZip"/>
-              <Button Style="{StaticResource TextButton}" Content="Kopieren" Margin="8,0" Click="OnShelfCopy"/>
-              <Button Style="{StaticResource TextButton}" Content="Leeren" Click="OnShelfClear" ToolTip="Entfernt nur die Verweise, nicht die Dateien"/>
+              <Button x:Name="ZipButton" Style="{StaticResource TextButton}" Content="{l:Tr 'Als ZIP packen'}" Click="OnZip"/>
+              <Button Style="{StaticResource TextButton}" Content="{l:Tr 'Kopieren'}" Margin="8,0" Click="OnShelfCopy"/>
+              <Button Style="{StaticResource TextButton}" Content="{l:Tr 'Leeren'}" Click="OnShelfClear" ToolTip="{l:Tr 'Entfernt nur die Verweise, nicht die Dateien'}"/>
             </StackPanel>
           </Grid>
         </Grid>
@@ -138,7 +139,7 @@
                     <Border x:Name="Pic" Width="34" Height="26" CornerRadius="5" Visibility="Collapsed"><Border.Background><ImageBrush ImageSource="{Binding Image}" Stretch="UniformToFill"/></Border.Background></Border>
                     <TextBlock Grid.Column="1" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                     <TextBlock x:Name="T" Grid.Column="2" Text="{Binding Time}" FontSize="11.5" Foreground="{StaticResource Faint}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                    <Button x:Name="X" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="10" Width="28" Height="28" HorizontalAlignment="Right" Margin="0,0,8,0" Visibility="Collapsed" Click="OnClipRemove" ToolTip="Aus dem Verlauf löschen"/>
+                    <Button x:Name="X" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="10" Width="28" Height="28" HorizontalAlignment="Right" Margin="0,0,8,0" Visibility="Collapsed" Click="OnClipRemove" ToolTip="{l:Tr 'Aus dem Verlauf löschen'}"/>
                   </Grid>
                 </Border>
                 <DataTemplate.Triggers>
@@ -154,7 +155,7 @@
           </ScrollViewer>
           <Grid x:Name="ClipActions" Grid.Row="1" Margin="8,10,8,0">
             <TextBlock x:Name="ClipHint" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center"/>
-            <Button Style="{StaticResource TextButton}" Content="Verlauf leeren" HorizontalAlignment="Right" Click="OnClipClear"/>
+            <Button Style="{StaticResource TextButton}" Content="{l:Tr 'Verlauf leeren'}" HorizontalAlignment="Right" Click="OnClipClear"/>
           </Grid>
         </Grid>
 
@@ -163,7 +164,7 @@
           <Grid VerticalAlignment="Top" Height="78">
             <TextBlock x:Name="FocusTime" FontFamily="{StaticResource Display}" FontSize="58" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="-2,-6,0,0"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-              <Button x:Name="FocusReset" Style="{StaticResource TextButton}" Content="Zurücksetzen" Click="OnFocusReset" Margin="0,0,8,0" Height="36"/>
+              <Button x:Name="FocusReset" Style="{StaticResource TextButton}" Content="{l:Tr 'Zurücksetzen'}" Click="OnFocusReset" Margin="0,0,8,0" Height="36"/>
               <Button x:Name="FocusToggle" Style="{StaticResource TextButton}" Background="{StaticResource Amber}" Foreground="#1A1200" FontWeight="SemiBold" Padding="22,0" Height="36" Click="OnFocusToggle"/>
             </StackPanel>
           </Grid>
@@ -182,15 +183,15 @@
           <Border Height="36" CornerRadius="18" Background="{StaticResource Raised}" Margin="0,0,6,12">
             <Grid>
               <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0"/>
-              <TextBlock x:Name="SearchHint" Text="Widget oder App suchen" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="38,0,0,1" IsHitTestVisible="False"/>
+              <TextBlock x:Name="SearchHint" Text="{l:Tr 'Widget oder App suchen'}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="38,0,0,1" IsHitTestVisible="False"/>
               <TextBox x:Name="Search" Style="{StaticResource PlainText}" VerticalAlignment="Center" Margin="36,0,14,1" TextChanged="OnSearch" PreviewKeyDown="OnSearchKey"/>
             </Grid>
           </Border>
           <ScrollViewer x:Name="PickerScroll" Grid.Row="1" Margin="-6,0,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="0,0,0,18">
-              <TextBlock x:Name="PickerWidgetsHead" Text="Widgets" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,10"/>
+              <TextBlock x:Name="PickerWidgetsHead" Text="{l:Tr 'Widgets'}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,10"/>
               <WrapPanel x:Name="PickerWidgets" Margin="0,0,0,8"/>
-              <TextBlock x:Name="PickerAppsHead" Text="Apps" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,10"/>
+              <TextBlock x:Name="PickerAppsHead" Text="{l:Tr 'Apps'}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,10"/>
               <WrapPanel x:Name="PickerList"/>
               <TextBlock x:Name="PickerInfo" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,24,0,0"/>
             </StackPanel>
@@ -202,7 +203,7 @@
           <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <StackPanel x:Name="ChatEmpty" VerticalAlignment="Center" HorizontalAlignment="Center">
             <Path x:Name="ChatLogo" Width="34" Height="34" HorizontalAlignment="Center"/>
-            <TextBlock Text="Was steht an?" FontFamily="{StaticResource Display}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+            <TextBlock Text="{l:Tr 'Was steht an?'}" FontFamily="{StaticResource Display}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0"/>
           </StackPanel>
           <ScrollViewer x:Name="ChatScroll" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-12,0" PreviewMouseWheel="OnChatWheel">
             <StackPanel Margin="0,4,12,10">
@@ -220,11 +221,16 @@
           <Grid Grid.Row="2" Margin="0,8,0,0">
             <Button x:Name="ChatFolder" Style="{StaticResource QuietButton}" HorizontalAlignment="Left" MaxWidth="300" Click="OnChatFolder"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-              <Button x:Name="ChatNew" Style="{StaticResource QuietButton}" Content="Neuer Chat" Click="OnChatNew"/>
-              <Button Style="{StaticResource QuietButton}" Content="Im Terminal öffnen" Click="OnChatTerminal" ToolTip="Dieses Gespräch in der vollen CLI weiterführen"/>
+              <Button x:Name="ChatNew" Style="{StaticResource QuietButton}" Content="{l:Tr 'Neuer Chat'}" Click="OnChatNew"/>
+              <Button Style="{StaticResource QuietButton}" Content="{l:Tr 'Im Terminal öffnen'}" Click="OnChatTerminal" ToolTip="{l:Tr 'Dieses Gespräch in der vollen CLI weiterführen'}"/>
             </StackPanel>
           </Grid>
         </Grid>
+
+        <!-- Einstellungen -->
+        <StackPanel x:Name="Page6" Grid.Row="1" Margin="24,2,24,16" Visibility="Collapsed">
+          <StackPanel x:Name="SettingsList"/>
+        </StackPanel>
       </Grid>
     </Grid>
   </Grid>

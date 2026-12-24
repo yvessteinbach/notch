@@ -103,6 +103,46 @@
         </ControlTemplate></Setter.Value></Setter>
     </Style>
 
+    <!-- Auswahl aus wenigen Möglichkeiten -->
+    <Style x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="B" Background="Transparent" CornerRadius="13" Height="26" Padding="13,0">
+            <ContentPresenter VerticalAlignment="Center" Margin="0,0,0,1"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Ink}"/></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              <Setter TargetName="B" Property="Background" Value="#3A3A3E"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <!-- Schalter -->
+    <Style x:Key="Switch" TargetType="ToggleButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="B" Width="38" Height="22" CornerRadius="11" Background="#3A3A3E">
+            <Ellipse x:Name="K" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left" Fill="{StaticResource Muted}"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="B" Property="Background" Value="{StaticResource Amber}"/>
+              <Setter TargetName="K" Property="HorizontalAlignment" Value="Right"/>
+              <Setter TargetName="K" Property="Fill" Value="#1A1200"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
     <!-- Schmale Scrollleiste -->
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="6"/>

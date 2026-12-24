@@ -31,14 +31,14 @@ public partial class NotchWindow
             c.StatusChanged += () => RefreshAgent(c);
             c.Attention += run =>
             {
-                if (_settings.ShowAgents && !_open) Toast(run.State == RunState.Waiting ? "\uE7BA" : "\uE73E", $"{c.Name} {(run.State == RunState.Waiting ? "wartet auf dich" : "ist fertig")}  ·  {Short(run.Name, 34)}", 6);
+                if (_settings.ShowAgents && !_open) Toast(run.State == RunState.Waiting ? "\uE7BA" : "\uE73E", $"{(run.State == RunState.Waiting ? T("{0} wartet auf dich", c.Name) : T("{0} ist fertig", c.Name))}  ·  {Short(run.Name, 34)}", 6);
             };
             c.Finished += ok =>
             {
                 _ = c.RefreshLimits(TimeSpan.FromSeconds(20));
                 if (_open && _tab == PageChat && c == Chat) return;
                 c.Unread = true;
-                if (!_open) Toast("\uE8BD", ok ? $"{c.Name} hat geantwortet" : $"{c.Name} konnte nicht antworten", 6);
+                if (!_open) Toast("\uE8BD", ok ? T("{0} hat geantwortet", c.Name) : T("{0} konnte nicht antworten", c.Name), 6);
             };
         }
         DrawLogo(ChatLogo, 34, Chat.Id);
@@ -84,10 +84,12 @@ public partial class NotchWindow
         return PageChat;
     }
 
+    bool NeedsKeys => _tab is PagePicker or PageChat;
+
     /// <summary>Nur Suche und Chat brauchen die Tastatur. Danach geht der Fokus an die App davor zurück.</summary>
     void UpdateTyping()
     {
-        var on = _open && _tab >= PagePicker;
+        var on = _open && NeedsKeys;
         if (on && _tab == PageChat) Chat.Unread = false;
         var picking = _open && _tab == PagePicker;
         if (picking && !_picking)
@@ -162,15 +164,15 @@ public partial class NotchWindow
         var any = Chat.Messages.Count > 0;
         ChatEmpty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
         ChatScroll.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
-        ChatHint.Text = $"Nachricht an {Chat.Name}";
+        ChatHint.Text = T("Nachricht an {0}", Chat.Name);
         ChatStatus.Text = Chat.Status;
         ChatStatus.Visibility = Chat.Busy ? Visibility.Visible : Visibility.Collapsed;
         ChatNew.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         var folder = Chat.Folder;
-        ChatFolder.Content = "Ordner: " + (System.IO.Path.GetFileName(folder.TrimEnd('\\')) is { Length: > 0 } n ? n : folder);
-        ChatFolder.ToolTip = $"{Chat.Name} arbeitet in {folder}. Klicken zum Wechseln.";
+        ChatFolder.Content = T("Ordner: {0}", System.IO.Path.GetFileName(folder.TrimEnd('\\')) is { Length: > 0 } n ? n : folder);
+        ChatFolder.ToolTip = T("{0} arbeitet in {1}. Klicken zum Wechseln.", Chat.Name, folder);
         ChatSend.Content = Chat.Busy ? "\uE71A" : "\uE74A";
-        ChatSend.ToolTip = Chat.Busy ? "Stoppen" : "Senden";
+        ChatSend.ToolTip = Chat.Busy ? T("Stoppen") : T("Senden");
         var ready = Chat.Busy || ChatInput.Text.Trim() != "";
         ChatSend.IsEnabled = ready;
         ChatSend.Background = !ready ? Res("Hover") : Chat.Id == "claude" ? Clay : Res("Ink");
@@ -205,7 +207,7 @@ public partial class NotchWindow
 
     void OnChatFolder(object s, RoutedEventArgs e)
     {
-        var pick = new Microsoft.Win32.OpenFolderDialog { Title = $"In welchem Ordner soll {Chat.Name} arbeiten?", InitialDirectory = Chat.Folder };
+        var pick = new Microsoft.Win32.OpenFolderDialog { Title = T("In welchem Ordner soll {0} arbeiten?", Chat.Name), InitialDirectory = Chat.Folder };
         _dialog = true;
         try
         {

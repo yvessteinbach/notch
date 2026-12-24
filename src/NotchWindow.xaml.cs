@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,8 +22,7 @@ public partial class NotchWindow : Window
 {
     const int HotkeyClip = 1;
     internal const double LiveHeight = 34;
-    static readonly double[] PageHeight = [220, 244, 336, 206, 336, 440];
-    static readonly CultureInfo Swiss = CultureInfo.GetCultureInfo("de-CH");
+    static readonly double[] PageHeight = [220, 244, 336, 206, 336, 440, 312];
 
     readonly Settings _settings;
     internal readonly MediaService Media;
@@ -50,6 +48,7 @@ public partial class NotchWindow : Window
     public NotchWindow(Settings settings)
     {
         _settings = settings;
+        Lang.Use(settings.Language);
         Media = new(Dispatcher);
         Shelf = new(settings);
         Clips = new(settings);
@@ -66,10 +65,11 @@ public partial class NotchWindow : Window
         InitChat();
         InitWidgets();
         InitHud();
+        InitSettings();
         Timer.Finished += () =>
         {
             System.Media.SystemSounds.Exclamation.Play();
-            Toast("\uE73E", "Zeit um. Gönn dir eine Pause.", 8);
+            Toast("\uE73E", T("Zeit um. Gönn dir eine Pause."), 8);
         };
 
         foreach (var m in new[] { 5, 15, 25, 50 })
@@ -114,6 +114,7 @@ public partial class NotchWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+        Lang.Changed -= Relabel;
         Native.RemoveClipboardFormatListener(_hwnd);
         Native.UnregisterHotKey(_hwnd, HotkeyClip);
         UnwatchSystem();
@@ -190,7 +191,7 @@ public partial class NotchWindow : Window
         if (_open)
         {
             if (inside) { _pinned = false; _outsideSince = 0; }
-            else if (_pinned || _tab >= PagePicker) { if (pressed) Close_(); }
+            else if (_pinned || NeedsKeys) { if (pressed) Close_(); }
             else if (down && _pressInside) { }
             else
             {
@@ -262,7 +263,7 @@ public partial class NotchWindow : Window
         if (_hint)
         {
             (w, h, live) = (160, 44, true);
-            ShowIcon("\uE896"); ShowText("Hier ablegen"); LiveText.Margin = new(42, 0, 14, 1);
+            ShowIcon("\uE896"); ShowText(T("Hier ablegen")); LiveText.Margin = new(42, 0, 14, 1);
         }
         else if (_hud is { } hud) (w, h, live) = (LayoutHud(hud), LiveHeight, true);
         else if (_toast is { } t)
@@ -344,10 +345,11 @@ public partial class NotchWindow : Window
         _tab = tab;
         RadioButton[] tabs = [Tab0, Tab1, Tab2, Tab3];
         for (var i = 0; i < tabs.Length; i++) tabs[i].IsChecked = i == tab;
-        FrameworkElement[] pages = [Page0, Page1, Page2, Page3, Page4, Page5];
+        FrameworkElement[] pages = [Page0, Page1, Page2, Page3, Page4, Page5, Page6];
         for (var i = 0; i < pages.Length; i++) pages[i].Visibility = i == tab ? Visibility.Visible : Visibility.Collapsed;
         pages[tab].BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
         if (tab != 0 && tab != PagePicker) EditMode(false);
+        Gear.Foreground = Res(tab == PageSettings ? "Ink" : "Muted");
         ShowEdit();
         if (_open) UpdateTyping();
         Layout_();
@@ -356,7 +358,7 @@ public partial class NotchWindow : Window
     void RefreshClock()
     {
         var now = DateTime.Now;
-        Clock.Text = now.ToString("ddd d. MMM  HH:mm", Swiss);
+        Clock.Text = now.ToString(Lang.Code == "de" ? "ddd d. MMM  HH:mm" : "ddd d MMM  HH:mm", Lang.Culture);
         Battery.Refresh();
     }
 
@@ -367,9 +369,9 @@ public partial class NotchWindow : Window
         accent.Freeze();
         ProgressFill.Background = accent;
         LiveWave.Fill = accent;
-        SongTitle.Text = m.HasMedia ? m.Title : "Gerade läuft nichts";
+        SongTitle.Text = m.HasMedia ? m.Title : T("Gerade läuft nichts");
         SongTitle.TextWrapping = TextWrapping.NoWrap;
-        SongArtist.Text = m.HasMedia ? m.Artist : "Starte Musik in Spotify oder im Browser.";
+        SongArtist.Text = m.HasMedia ? m.Artist : T("Starte Musik in Spotify oder im Browser.");
         SongArtist.TextWrapping = m.HasMedia ? TextWrapping.NoWrap : TextWrapping.Wrap;
         Controls.Visibility = m.HasMedia ? Visibility.Visible : Visibility.Hidden;
         PlayButton.Content = m.IsPlaying ? "\uF8AE" : "\uF5B0";
@@ -399,8 +401,8 @@ public partial class NotchWindow : Window
         var sel = Shelf.Items.Count(i => i.Selected);
         ShelfEmpty.Visibility = n == 0 ? Visibility.Visible : Visibility.Collapsed;
         ShelfScroll.Visibility = ShelfActions.Visibility = n == 0 ? Visibility.Collapsed : Visibility.Visible;
-        ShelfInfo.Text = sel > 0 ? $"{sel} von {n} ausgewählt" : n == 1 ? "1 Datei" : $"{n} Dateien";
-        Tab1.Content = n == 0 ? "Ablage" : $"Ablage  {n}";
+        ShelfInfo.Text = sel > 0 ? T("{0} von {1} ausgewählt", sel, n) : n == 1 ? T("1 Datei") : T("{0} Dateien", n);
+        Tab1.Content = n == 0 ? T("Ablage") : T("Ablage  {0}", n);
     }
 
     void RefreshClips()
@@ -408,16 +410,16 @@ public partial class NotchWindow : Window
         var any = Clips.Items.Count > 0;
         ClipEmpty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
         ClipScroll.Visibility = ClipActions.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
-        ClipEmptyTitle.Text = _settings.RecordClipboard ? "Noch nichts kopiert" : "Aufzeichnung ist aus";
-        ClipEmptyText.Text = _settings.RecordClipboard ? "Was du kopierst, erscheint hier, bis du Notch beendest." : "Einschalten kannst du sie im Menü des Taskleisten-Symbols.";
-        ClipHint.Text = _pasteMode ? "Klick fügt direkt ein" : "Klick kopiert  ·  Strg+Alt+V öffnet diese Liste";
+        ClipEmptyTitle.Text = _settings.RecordClipboard ? T("Noch nichts kopiert") : T("Aufzeichnung ist aus");
+        ClipEmptyText.Text = _settings.RecordClipboard ? T("Was du kopierst, erscheint hier, bis du Notch beendest.") : T("Einschalten kannst du sie in den Einstellungen.");
+        ClipHint.Text = _pasteMode ? T("Klick fügt direkt ein") : T("Klick kopiert  ·  Strg+Alt+V öffnet diese Liste");
         Layout_();
     }
 
     void RefreshFocus()
     {
         FocusTime.Text = Timer.Text;
-        FocusToggle.Content = Timer.Running ? "Pause" : Timer.Active ? "Weiter" : "Starten";
+        FocusToggle.Content = Timer.Running ? T("Pause") : Timer.Active ? T("Weiter") : T("Starten");
         FocusReset.Visibility = Timer.Active ? Visibility.Visible : Visibility.Collapsed;
         FocusFill.Width = 592 * Math.Clamp(1 - Timer.Left / Timer.Total, 0, 1);
         foreach (Button b in Presets.Children)
@@ -525,7 +527,7 @@ public partial class NotchWindow : Window
     {
         Shelf.RemoveMissing();
         var files = Shelf.Targets().Select(i => i.FullPath).ToArray();
-        if (files.Length > 0) ShelfInfo.Text = await ClipboardHistory.CopyAsync(new ClipItem { Files = files }.ToData()) ? "Kopiert" : "Zwischenablage ist gerade belegt";
+        if (files.Length > 0) ShelfInfo.Text = await ClipboardHistory.CopyAsync(new ClipItem { Files = files }.ToData()) ? T("Kopiert") : T("Zwischenablage ist gerade belegt");
     }
 
     async void OnZip(object s, RoutedEventArgs e) => await ZipSelection();
@@ -536,12 +538,12 @@ public partial class NotchWindow : Window
         var files = Shelf.Targets().Select(i => i.FullPath).ToArray();
         if (files.Length == 0) return;
         ZipButton.IsEnabled = false;
-        ShelfInfo.Text = "Wird gepackt …";
+        ShelfInfo.Text = T("Wird gepackt …");
         try { AddFiles([await Shelf.ZipAsync(files)]); }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException)
         {
             Log.Write("ZIP", x);
-            ShelfInfo.Text = "Packen fehlgeschlagen. Ist eine Datei noch geöffnet?";
+            ShelfInfo.Text = T("Packen fehlgeschlagen. Ist eine Datei noch geöffnet?");
         }
         finally { ZipButton.IsEnabled = true; }
     }
@@ -551,8 +553,8 @@ public partial class NotchWindow : Window
     async void OnClipClick(object s, MouseButtonEventArgs e)
     {
         var paste = _pasteMode;
-        if (!await ClipboardHistory.CopyAsync(Of<ClipItem>(s).ToData())) { ClipHint.Text = "Zwischenablage ist gerade belegt"; return; }
-        if (!paste) { ClipHint.Text = "Kopiert"; return; }
+        if (!await ClipboardHistory.CopyAsync(Of<ClipItem>(s).ToData())) { ClipHint.Text = T("Zwischenablage ist gerade belegt"); return; }
+        if (!paste) { ClipHint.Text = T("Kopiert"); return; }
         Close_();
         // Die Notch hatte nie den Fokus, also landet Strg+V in der App davor.
         await Task.Delay(60);
@@ -572,7 +574,7 @@ public partial class NotchWindow : Window
     internal void SettleForTest()
     {
         _w.Snap(); _h.Snap(); DrawShape();
-        foreach (var el in new FrameworkElement[] { Live, Full, Page0, Page1, Page2, Page3, Page4, Page5 }) el.BeginAnimation(OpacityProperty, null);
+        foreach (var el in new FrameworkElement[] { Live, Full, Page0, Page1, Page2, Page3, Page4, Page5, Page6 }) el.BeginAnimation(OpacityProperty, null);
         Live.Opacity = _open ? 0 : 1;
         Full.Opacity = _open ? 1 : 0;
     }

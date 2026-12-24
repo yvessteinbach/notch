@@ -73,7 +73,7 @@ internal sealed class Volume
 
     static string NameOf(AudioMeter.IMMDevice device)
     {
-        if (device.OpenPropertyStore(0, out var store) != 0) return "Lautsprecher";
+        if (device.OpenPropertyStore(0, out var store) != 0) return T("Lautsprecher");
         // Eingebaute heissen nach dem Chip, da sagt die Art («Lautsprecher», «Kopfhörer») mehr. Sonst zählt der Gerätename.
         var kind = Read(new("a45c254e-df1c-4efd-8020-67d146a850e0"), 2);
         var name = Read(new("026e516e-b814-414b-83cd-856d6fef4822"), 2);
@@ -92,7 +92,7 @@ internal sealed class Volume
     internal static string Friendly(string kind, string name)
     {
         var builtIn = new[] { "Realtek", "High Definition", "Smart Sound", "Conexant", "Cirrus" }.Any(x => name.Contains(x, StringComparison.OrdinalIgnoreCase));
-        return name != "" && !builtIn ? name : kind != "" ? kind : "Lautsprecher";
+        return name != "" && !builtIn ? name : kind != "" ? kind : T("Lautsprecher");
     }
 
     /// <summary>Wie die Tasten von Windows: in Zweierschritten, lauter hebt die Stummschaltung auf.</summary>

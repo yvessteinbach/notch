@@ -25,6 +25,8 @@ public sealed class Settings
     public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".notch");
     static string File_ => Path.Combine(Folder, "settings.json");
 
+    /// <summary>"de", "en" oder leer für die Sprache von Windows.</summary>
+    public string? Language { get; set; }
     public bool RecordClipboard { get; set; } = true;
     public bool ShowLive { get; set; } = true;
     /// <summary>Lautstärke, Helligkeit, Akku und Feststelltaste kurz in der Notch zeigen.</summary>
@@ -133,7 +135,7 @@ public sealed class Shelf
     public static async Task<string> ZipAsync(IReadOnlyList<string> paths)
     {
         var dir = Path.GetDirectoryName(paths[0].TrimEnd('\\')) ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var target = Unique(Path.Combine(dir, paths.Count == 1 ? Path.GetFileNameWithoutExtension(paths[0]) + ".zip" : "Archiv.zip"));
+        var target = Unique(Path.Combine(dir, paths.Count == 1 ? Path.GetFileNameWithoutExtension(paths[0]) + ".zip" : T("Archiv") + ".zip"));
         await Task.Run(() =>
         {
             try
@@ -172,7 +174,7 @@ public sealed class ClipItem
     public string Glyph => Files != null ? "\uE8B7" : IsLink ? "\uE71B" : "\uE8A5";
     bool IsLink => Text != null && Uri.TryCreate(Text.Trim(), UriKind.Absolute, out var u) && u.Scheme is "http" or "https";
     public string Preview => Files != null ? string.Join(", ", Files.Select(Path.GetFileName))
-        : Image != null ? $"Bild · {Image.PixelWidth} × {Image.PixelHeight}"
+        : Image != null ? T("Bild · {0} × {1}", Image.PixelWidth, Image.PixelHeight)
         : string.Join(' ', Text![..Math.Min(Text!.Length, 400)].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     public bool SameAs(ClipItem o) =>

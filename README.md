@@ -1,42 +1,69 @@
 # Notch
 
-Eine kleine «Dynamic Island» für Windows 11, inspiriert von Droppy. Nur für den persönlichen Gebrauch.
+A small Dynamic Island for Windows 11 that keeps an eye on your coding agents. It shows your Claude and Codex limits, tells you when a session is done or waiting for you, and handles music, files, clipboard and a focus timer along the way.
 
-- **Leiste**: Datum, Uhrzeit und Akku (grün, orange im Stromsparmodus, rot unter 10 %, Blitz am Netz)
-- **Start**: laufende Musik steuern (Spotify, Browser usw.), sechs Widgets im 2x3-Raster
-  - Freier Platz: Klick auf «+» öffnet die Auswahl mit Widgets und allen installierten Apps
-  - Lange drücken oder Rechtsklick auf ein Widget startet das Bearbeiten: Erst dann erscheinen Kreuz und Griff. «Fertig», nochmals Rechtsklick oder Schliessen beendet es
-  - Ziehen verschiebt ein Widget und tauscht es mit dem, was dort liegt. Das kleine Kreuz entfernt es
-  - Am Bogen in der Ecke (oder an einer Kante) ziehen vergrössert ein Widget, bis zu 3x2 Kacheln. Grössere zeigen mehr, das Datum zum Beispiel einen Monatskalender. Die anderen rücken nach; ist das Raster voll, geht es nicht
-- **Claude und ChatGPT**: Klick auf das Widget öffnet einen Chat mit der installierten Claude- oder Codex-CLI. Beide Gespräche laufen unabhängig voneinander
-  - Der Ring zeigt, wie viel vom 5-Stunden-Limit verbraucht ist, ab zwei Kacheln stehen 5 Stunden und Woche da. Orange ab 75 %, rot ab 90 %
-  - Punkt: grün heisst, eine Session arbeitet, orange heisst, sie wartet oder es gibt eine neue Antwort. Wird eine längere Arbeit fertig, meldet sich die Notch
-- **Lautstärke**: Klick schaltet stumm, Mausrad ändert die Lautstärke
-- **System-Anzeigen**: Lautstärke, Helligkeit, Akku, Feststelltaste und Wechsel des Audiogeräts erscheinen kurz in der Notch (abschaltbar über das Taskleisten-Symbol)
-- **Ablage**: Dateien hineinziehen, später anderswo herausziehen, als ZIP packen
-- **Kopiert**: die letzten 50 kopierten Texte, Bilder und Dateien (Strg+Alt+V)
-- **Fokus**: Timer, eingeklappt sichtbar
+![Notch, expanded: music on the left, widgets on the right](docs/home.png)
 
-Bedienung: Maus an den oberen Bildschirmrand in die Mitte. Einstellungen und Beenden über das Symbol in der Taskleiste.
+> **Status:** early and under active development. There are no releases yet, so you need to build it yourself.
 
-## Bauen
+## Features
+
+- **Bar:** date, time and battery (green, orange in battery saver, red below 10 %, a bolt when plugged in)
+- **Home:** control whatever is playing (Spotify, browser and so on) and arrange widgets in a 3x2 grid
+  - Click «+» on a free slot to add a widget or any installed app
+  - Long-press or right-click a widget to start editing, then drag to move, drag the corner or an edge to resize (up to 3x2), or remove it with the cross. Larger widgets show more: the date turns into a month calendar, for example
+- **Claude and ChatGPT:** click the widget to chat through your installed Claude or Codex CLI. Both conversations run independently
+  - The ring shows how much of the 5-hour limit is used. From two tiles up you see both the 5-hour and the weekly limit. Orange from 75 %, red from 90 %
+  - Green dot: a session is working. Orange dot: it is waiting for you, or there is a new reply. Notch also tells you when a longer task is done
+- **Volume:** click to mute, scroll to change the volume
+- **System displays:** volume, brightness, battery, Caps Lock and audio device changes appear briefly in the notch
+- **Shelf:** drag files in, drag them out somewhere else later, or pack them into a ZIP
+- **Clipboard:** the last 50 texts, images and files you copied (Ctrl+Alt+V)
+- **Focus:** a timer that stays visible when collapsed
+- **Settings:** language (German, English or same as Windows), what to show, and start with Windows
+
+![Settings with the language picker](docs/settings.png)
+
+## Usage
+
+Move the mouse to the top centre of the screen to open Notch. Settings are behind the gear icon, and also in the menu of the tray icon, where you can quit.
+
+## Build
+
+Requirements: Windows 11 and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). To run a finished build, the .NET 8 Desktop Runtime is enough.
 
     dotnet publish -c Release -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist
 
-## Prüfen
+Quit Notch first if it is already running from `dist`, otherwise the file is locked.
 
-    dist\Notch.exe --selftest ORDNER
+The agent widgets are optional. They need [Claude Code](https://code.claude.com/docs) or the [Codex CLI](https://github.com/openai/codex), installed and signed in.
 
-Mit `--ton` am Ende wird stattdessen nur die Welle mit dem echten Pegel gezeichnet (Musik muss laufen).
+## Test
 
-Schreibt `result.txt` und ein Bild von jedem Zustand in den Ordner. Mit `--claude` oder `--chatgpt` am Ende wird zusätzlich ein echtes Gespräch mit der CLI geführt. Nicht mehrere gleichzeitig starten, sonst scheitern Prüfungen an den Wartezeiten.
+    dist\Notch.exe --selftest FOLDER
 
-## Gut zu wissen
+This checks the logic and writes `result.txt` plus an image of every state to the folder, without opening a window. The limits checks need both CLIs to be signed in. Do not run several at once, or checks will fail on timing.
 
-- Die Ablage speichert nur Verweise. Originale werden nie verschoben oder gelöscht.
-- Der Zwischenablage-Verlauf bleibt im Arbeitsspeicher und ist nach dem Beenden weg. Inhalte, die Passwortmanager als privat markieren, werden übersprungen.
-- Claude läuft mit deinem Login und deinen CLI-Einstellungen. Nachfragen für Freigaben gibt es im Popup nicht: Was nicht schon erlaubt ist, wird abgelehnt. «Im Terminal öffnen» führt dasselbe Gespräch in der vollen CLI weiter.
-- ChatGPT läuft über «codex app-server» mit dem Konto aus `codex login`. Im Benutzerordner darf es nur lesen, in einem gewählten Ordner gilt die Einstellung der Codex-CLI. Nachfragen werden auch hier abgelehnt.
-- Limits und Status kommen aus den CLIs und verbrauchen nichts: bei Claude über `get_usage` im Steuerprotokoll und `~/.claude/sessions`, bei ChatGPT über `account/rateLimits/read` und die Protokolle in `~/.codex/sessions`. Ob Codex auf eine Freigabe wartet, steht dort nicht, es gilt dann als arbeitend.
-- Notch fängt die Lautstärketasten ab, damit Windows nicht zusätzlich seine eigene Anzeige zeigt. Im Vollbild gehören sie wieder Windows. Die Anzeige von Windows für die Helligkeit lässt sich nicht unterdrücken.
-- Einstellungen und Protokoll liegen in `%USERPROFILE%\.notch`.
+- Add `--claude` or `--chatgpt` to also hold a real conversation with that CLI. This uses up some of your limit.
+- Add `--ton` to only draw the sound wave from the real audio level. Music has to be playing.
+
+## Add a language
+
+German is the source language and sits directly in the code. Every other language is one table that maps the German text to its translation. Copy [src/Lang.English.cs](src/Lang.English.cs), translate the values and register the table in `Known` in [src/Lang.cs](src/Lang.cs). The self-test reports texts that have no English translation.
+
+## Good to know
+
+- The shelf only stores links. Originals are never moved or deleted.
+- The clipboard history stays in memory and is gone when you quit. Anything a password manager marks as private is skipped.
+- Claude runs with your login and your CLI settings. The popup never asks for permission: whatever is not already allowed is declined. «Open in terminal» continues the same conversation in the full CLI.
+- ChatGPT runs through `codex app-server` with the account from `codex login`. In your user folder it can only read. In a folder you pick, the Codex CLI settings apply. Permission requests are declined here too.
+- Limits and status come from the CLIs and do not use up anything. For Claude that is `get_usage` in the control protocol and `~/.claude/sessions`, for ChatGPT `account/rateLimits/read` and the logs in `~/.codex/sessions`. **Some of these are internal and may change with any CLI update**, in which case limits or status can go missing until Notch is adapted.
+- Codex does not record whether it is waiting for approval, so such a session counts as working.
+- Notch takes over the volume keys so Windows does not show its own display as well. In full screen they belong to Windows again. The Windows brightness display cannot be suppressed.
+- Settings and the log are in `%USERPROFILE%\.notch`.
+
+## License
+
+Copyright 2026 Yves Steinbach. Licensed under the [Apache License 2.0](LICENSE).
+
+Notch is an independent project and is not affiliated with Anthropic, OpenAI, Apple or Microsoft. Claude, ChatGPT and other names and logos belong to their owners. Inspired by [Droppy](https://getdroppy.app/) for macOS.

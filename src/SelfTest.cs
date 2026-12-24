@@ -31,6 +31,7 @@ internal static class SelfTest
             var cover = Art();
             using (var f = File.Create(pic)) { var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(cover)); enc.Save(f); }
 
+            new Settings { Language = "de" }.Save();
             var w = new NotchWindow(Settings.Load());
             var stage = (FrameworkElement)w.Content;
             void Shot(string name)
@@ -324,6 +325,33 @@ internal static class SelfTest
             w.ChatInput.Text = "";
             g.Reset();
             c.Reset();
+
+            // Sprache: jede Seite auf Englisch, dabei fällt jeder Text ohne Übersetzung auf
+            w.Open(NotchWindow.PageSettings); Shot("25-einstellungen");
+            Check("Sprache: beginnt auf Deutsch", (string)w.Tab0.Content == "Start" && w.SettingsList.Children.Count == 6);
+            w.SetLanguage("en");
+            await Task.Delay(100);
+            Shot("en-einstellungen");
+            Check("Sprache: wechselt sofort und wird gespeichert", (string)w.Tab0.Content == "Home" && Settings.Load().Language == "en"
+                && w.SettingsList.Children[0] is System.Windows.Controls.Grid first && first.Children[0] is System.Windows.Controls.TextBlock { Text: "Language" });
+            w.AddFiles([a, pic]); w.Open(1); Shot("en-ablage"); w.Shelf.Items.Clear(); Shot("en-ablage-leer");
+            w.Open(2); Shot("en-kopiert"); w.Clips.Items.Clear(); Shot("en-kopiert-leer");
+            w.Open(3); Shot("en-fokus");
+            w.Open(4); await w.FillPicker(); Shot("en-auswahl");
+            w.Open(5); Shot("en-chat");
+            (m.Title, m.Artist) = ("Late Night Drive", "Sample Band");
+            w.Chats[0].Limits = new(new(0.35, soon), new(0.58, soon.AddDays(2))); w.Chats[0].Runs = [new("1", "Website", RunState.Busy)];
+            w.Chats[1].Limits = new(new(0.8, soon), new(0.4, soon.AddDays(3))); w.Chats[1].Runs = [new("1", "Quote", RunState.Waiting)];
+            for (var i = 0; i < 6; i++) w.SetWidget(i, "");
+            foreach (var (slot, id) in new[] { (0, "claude"), (1, "chatgpt"), (2, "date"), (3, "focus"), (4, "volume"), (5, "system") }) w.SetWidget(slot, id);
+            w.Open(0); Shot("en-start");
+            foreach (var id in new[] { "claude", "chatgpt", "volume", "date", "focus", "battery", "system" })
+                foreach (var (wide2, high) in new[] { (1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2) }) { Only(id, wide2, high); Shot($"en-groesse-{id}-{wide2}x{high}"); }
+            w.Close_();
+            w.ShowHud(NotchWindow.PowerHud(false, false, 21, 20)!); Shot("en-hud-leer");
+            Check("Sprache: nichts bleibt unübersetzt" + string.Concat(Lang.Missing.Select(x => $"\n     fehlt: {x}")), Lang.Missing.Count == 0);
+            w.SetLanguage("de");
+            Check("Sprache: zurück auf Deutsch", (string)w.Tab0.Content == "Start" && Widgets.NameOf("volume") == "Lautstärke");
 
             foreach (var agent in live)
             {

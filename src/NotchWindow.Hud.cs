@@ -106,11 +106,11 @@ public partial class NotchWindow
     {
         var change = Volume.Sample();
         if (change != Volume.Change.None) RefreshVolumeTile();
-        if (change == Volume.Change.Device) { UpdateVolumeKeys(); ShowHud(new(Volume.Device.Contains("Lautsprecher") ? "\uE7F5" : "\uE7F6", Volume.Device, $"{Volume.Percent} %")); }
+        if (change == Volume.Change.Device) { UpdateVolumeKeys(); ShowHud(new((Volume.Device.Contains("Lautsprecher") || Volume.Device.Contains("Speaker")) ? "\uE7F5" : "\uE7F6", Volume.Device, Percent(Volume.Percent))); }
         else if (change == Volume.Change.Level) ShowVolume();
 
         var caps = Native.CapsLock;
-        if (_caps is { } was && was != caps) ShowHud(new(caps ? "\uE72E" : "\uE785", "Feststelltaste", caps ? "Ein" : "Aus", Dim: !caps));
+        if (_caps is { } was && was != caps) ShowHud(new(caps ? "\uE72E" : "\uE785", T("Feststelltaste"), caps ? T("Ein") : T("Aus"), Dim: !caps));
         _caps = caps;
         if (_ticks % 10 == 0) SamplePower();
     }
@@ -131,10 +131,10 @@ public partial class NotchWindow
     /// <summary>Was der Wechsel von einem Akkustand zum nächsten zu melden hat, sonst nichts.</summary>
     internal static Hud? PowerHud(bool wasPlugged, bool plugged, int before, int now)
     {
-        if (!wasPlugged && plugged) return new("\uE945", now >= 100 ? "Am Netz" : "Lädt", $"{now} %", Accent: Green);
-        if (wasPlugged && !plugged) return new(BatteryGlyph(now), "Akkubetrieb", $"{now} %");
-        if (plugged) return before < 100 && now >= 100 ? new("\uE945", "Vollgeladen", "100 %", Accent: Green) : null;
-        return new[] { 20, 10, 5 }.Any(x => before > x && now <= x) ? new(BatteryGlyph(now), "Akku fast leer", $"{now} %", Accent: Red) : null;
+        if (!wasPlugged && plugged) return new("\uE945", now >= 100 ? T("Am Netz") : T("Lädt"), Percent(now), Accent: Green);
+        if (wasPlugged && !plugged) return new(BatteryGlyph(now), T("Akkubetrieb"), Percent(now));
+        if (plugged) return before < 100 && now >= 100 ? new("\uE945", T("Vollgeladen"), Percent(100), Accent: Green) : null;
+        return new[] { 20, 10, 5 }.Any(x => before > x && now <= x) ? new(BatteryGlyph(now), T("Akku fast leer"), Percent(now), Accent: Red) : null;
     }
 
     static string BatteryGlyph(int percent) => percent >= 95 ? "\uE83F" : ((char)(0xE850 + percent / 10)).ToString();
@@ -146,12 +146,12 @@ public partial class NotchWindow
         _brightness = percent;
         // Beim Ein- und Ausstecken wechselt Windows die Helligkeit selbst, dann zählt die Meldung zum Akku.
         if (first || Environment.TickCount64 - _powerChanged < 2500 || Forms.SystemInformation.PowerStatus.PowerLineStatus == Forms.PowerLineStatus.Online != (_plugged ?? true)) return;
-        ShowHud(new("\uE706", "Helligkeit", percent.ToString(), percent / 100.0));
+        ShowHud(new("\uE706", T("Helligkeit"), percent.ToString(), percent / 100.0));
     }
 
     // ---------- Lautstärke ----------
 
-    internal static Hud VolumeHud(int percent, bool muted) => new(VolumeGlyph(percent, muted), "Lautstärke", percent.ToString(), percent / 100.0, Dim: muted);
+    internal static Hud VolumeHud(int percent, bool muted) => new(VolumeGlyph(percent, muted), T("Lautstärke"), percent.ToString(), percent / 100.0, Dim: muted);
     static string VolumeGlyph(int percent, bool muted) => muted ? "\uE74F" : percent == 0 ? "\uE992" : percent < 34 ? "\uE993" : percent < 67 ? "\uE994" : "\uE995";
 
     void ShowVolume()

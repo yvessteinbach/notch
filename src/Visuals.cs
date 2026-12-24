@@ -80,9 +80,10 @@ public sealed class BatteryIcon : FrameworkElement
 
     internal void Show(double level, bool saver, bool plugged)
     {
-        if (_state == (level, saver, plugged) && ToolTip != null) return;
+        var tip = $"{T("Akku")} {Percent(level * 100)}" + (plugged ? "  ·  " + T("am Netz") : "") + (saver ? "  ·  " + T("Stromsparmodus") : "");
+        if (_state == (level, saver, plugged) && tip.Equals(ToolTip)) return;
         _state = (level, saver, plugged);
-        ToolTip = $"Akku {Math.Round(level * 100)} %" + (plugged ? "  ·  am Netz" : "") + (saver ? "  ·  Stromsparmodus" : "");
+        ToolTip = tip;
         InvalidateVisual();
     }
 
