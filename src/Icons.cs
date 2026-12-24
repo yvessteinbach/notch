@@ -32,8 +32,13 @@ public sealed class Icon : Control
     public override void Render(DrawingContext dc)
     {
         if (Code is not { Length: > 0 } code || Foreground is not { } ink) return;
-        var at = new Point((Bounds.Width - FontSize) / 2, (Bounds.Height - FontSize) / 2);
-        if (Icons.Drawn) { using (dc.PushTransform(Matrix.CreateScale(FontSize / 24, FontSize / 24) * Matrix.CreateTranslation(at.X, at.Y))) Icons.Draw(dc, code[0], ink); return; }
+        if (Icons.Drawn)
+        {
+            // Etwas grösser als das Feld von 24 x 24, sonst wirken sie neben denen von Windows zu klein.
+            var k = FontSize / 21;
+            using (dc.PushTransform(Matrix.CreateScale(k, k) * Matrix.CreateTranslation(Bounds.Width / 2 - 12 * k, Bounds.Height / 2 - 12 * k))) Icons.Draw(dc, code[0], ink);
+            return;
+        }
         var text = new FormattedText(code, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Icons.Segoe, FontSize, ink);
         using (dc.PushTextOptions(new() { TextRenderingMode = TextRenderingMode.Antialias })) dc.DrawText(text, new((Bounds.Width - text.Width) / 2, (Bounds.Height - text.Height) / 2));
     }

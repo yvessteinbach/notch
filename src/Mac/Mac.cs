@@ -31,6 +31,11 @@ internal static unsafe partial class Mac
     public static void Set(IntPtr o, string what, CGPoint p) => MsgPoint(o, sel_registerName(what), p);
     public static CGRect Rect(IntPtr o, string what) => MsgRect(o, sel_registerName(what));
 
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")] static extern IntPtr MsgDraw(IntPtr o, IntPtr s, CGRect* area, IntPtr context, IntPtr hints);
+
+    /// <summary>Ein NSImage in der passenden Grösse. Gehört dem System, also nicht freigeben.</summary>
+    public static IntPtr Drawn(IntPtr image, int px) { var area = new CGRect { Width = px, Height = px }; return MsgDraw(image, sel_registerName("CGImageForProposedRect:context:hints:"), &area, IntPtr.Zero, IntPtr.Zero); }
+
     /// <summary>Alles, was Objective-C darin nebenbei anlegt, wird am Ende freigegeben.</summary>
     public static T Pool<T>(Func<T> work)
     {

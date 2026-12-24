@@ -132,17 +132,11 @@ internal sealed class MacPlatform : UnixPlatform
         try
         {
             var image = Mac.Send(Mac.Send(Mac.Class("NSWorkspace"), "sharedWorkspace"), "iconForFile:", path);
-            var all = image == IntPtr.Zero ? IntPtr.Zero : Mac.Send(Mac.Class("NSBitmapImageRep"), "imageRepsWithData:", Mac.Send(image, "TIFFRepresentation"));
-            var (best, width) = (IntPtr.Zero, 0);
-            for (nint i = 0, n = all == IntPtr.Zero ? 0 : Mac.Send(all, "count"); i < n; i++)
-            {
-                var rep = Mac.Send(all, "objectAtIndex:", i);
-                var w = (int)Mac.Send(rep, "pixelsWide");
-                // Die kleinste Grösse, die reicht, sonst die grösste.
-                if (width < px ? w > width : w >= px && w < width) (best, width) = (rep, w);
-            }
-            if (best == IntPtr.Zero) return null;
-            var png = Mac.Send(best, "representationUsingType:properties:", 4, Mac.Send(Mac.Class("NSDictionary"), "dictionary"));
+            // Nur die gebrauchte Grösse zeichnen lassen. Alle bis 1024 Punkte auszurechnen dauert je App spürbar lange.
+            var picture = image == IntPtr.Zero ? IntPtr.Zero : Mac.Drawn(image, px);
+            if (picture == IntPtr.Zero) return null;
+            var rep = Mac.Send(Mac.Send(Mac.Send(Mac.Class("NSBitmapImageRep"), "alloc"), "initWithCGImage:", picture), "autorelease");
+            var png = Mac.Send(rep, "representationUsingType:properties:", 4, Mac.Send(Mac.Class("NSDictionary"), "dictionary"));
             if (png == IntPtr.Zero) return null;
             var data = new byte[(int)Mac.Send(png, "length")];
             System.Runtime.InteropServices.Marshal.Copy(Mac.Send(png, "bytes"), data, 0, data.Length);

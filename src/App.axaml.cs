@@ -27,6 +27,9 @@ internal static class Program
     static AppBuilder Build(bool test)
     {
         var app = AppBuilder.Configure<App>().With(new MacOSPlatformOptions { ShowInDock = false });
+#if !WINDOWS_APP
+        app = app.WithInterFont();
+#endif
         // Der Selbsttest zeichnet ohne Bildschirm, darum läuft er auch auf einem Server.
         return test ? app.UseSkia().UseHarfBuzz().UseHeadless(new() { UseHeadlessDrawing = false }) : app.UsePlatformDetect();
     }
@@ -39,9 +42,14 @@ internal sealed partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
-        // Windows bekommt seine Schrift für kleine und grosse Texte, sonst gilt die des Systems.
-        Resources["Ui"] = OperatingSystem.IsWindows() ? new FontFamily("Segoe UI Variable Text, Segoe UI") : FontFamily.Default;
-        Resources["Display"] = OperatingSystem.IsWindows() ? new FontFamily("Segoe UI Variable Display, Segoe UI") : FontFamily.Default;
+#if WINDOWS_APP
+        // Windows hat eigene Schnitte für kleine und grosse Texte.
+        Resources["Ui"] = new FontFamily("Segoe UI Variable Text, Segoe UI");
+        Resources["Display"] = new FontFamily("Segoe UI Variable Display, Segoe UI");
+#else
+        // Die Standardschrift wäre auf jedem System eine andere, auf dem Mac Helvetica. Inter liegt darum bei.
+        Resources["Ui"] = Resources["Display"] = new FontFamily("fonts:Inter#Inter, $Default");
+#endif
     }
 
     public override void OnFrameworkInitializationCompleted()

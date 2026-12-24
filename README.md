@@ -4,7 +4,7 @@ A small Dynamic Island for Windows 11, with early versions for macOS and Linux, 
 
 ![Notch, expanded: music on the left, widgets on the right](docs/home.png)
 
-> **Status:** early and under active development. There are no releases yet, so you need to build it yourself. Windows is the tested platform. **The macOS and Linux versions compile, but have not been run on a real machine yet.**
+> **Status:** early and under active development. There are no releases yet, so you need to build it yourself. Windows is the tested platform. **The macOS and Linux versions pass the automatic self-test on both systems, but nobody has used them on a real desktop yet.**
 
 ## Features
 
@@ -94,4 +94,4 @@ German is the source language and sits directly in the code. Every other languag
 
 Copyright 2026 Yves Steinbach. Licensed under the [Apache License 2.0](LICENSE).
 
-Notch is an independent project and is not affiliated with Anthropic, OpenAI, Apple or Microsoft. Claude, ChatGPT and other names and logos belong to their owners. Inspired by [Droppy](https://getdroppy.app/) for macOS.
+Notch is an independent project and is not affiliated with Anthropic, OpenAI, Apple or Microsoft. Claude, ChatGPT and other names and logos belong to their owners. The macOS and Linux versions include the [Inter](https://rsms.me/inter/) typeface (SIL Open Font License). Inspired by [Droppy](https://getdroppy.app/) for macOS.

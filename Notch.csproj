@@ -29,6 +29,7 @@
     <AvaloniaResource Include="notch.ico" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
     <Compile Remove="src/Windows/**" />
   </ItemGroup>
