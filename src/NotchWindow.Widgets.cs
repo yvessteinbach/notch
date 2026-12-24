@@ -1,25 +1,19 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Path = Avalonia.Controls.Shapes.Path;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Shapes;
-using Button = System.Windows.Controls.Button;
-using Forms = System.Windows.Forms;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using Image = System.Windows.Controls.Image;
-using KeyEventArgs = System.Windows.Input.KeyEventArgs;
-using Path = System.Windows.Shapes.Path;
-using Point = System.Windows.Point;
-using Rectangle = System.Windows.Shapes.Rectangle;
 
 namespace Notch;
 
 /// <summary>Das Raster auf der Startseite und die Auswahl zum Hinzufügen.</summary>
-public partial class NotchWindow
+internal sealed partial class NotchWindow
 {
-    const int PagePicker = 4, PageChat = 5;
+    internal const int PagePicker = 4, PageChat = 5;
     const double TileSize = 64, TileStep = 72;
 
     readonly SystemLoad _load = new();
@@ -28,9 +22,11 @@ public partial class NotchWindow
     int _slot, _pickerRun;
 
     Board _board = null!;
-    readonly Dictionary<string, FrameworkElement> _tiles = [];
+    readonly Dictionary<string, Control> _tiles = [];
     /// <summary>Läuft gerade ein Vergrössern: Ausgangslage, damit weggerückte Widgets wieder zurückfinden.</summary>
     (string Id, Area From, Board Start, Point Press, Edges Edges, bool Moved)? _resize;
+
+    IPointer? _resizing;
 
     [Flags] internal enum Edges { None = 0, Left = 1, Right = 2, Top = 4, Bottom = 8 }
 
@@ -38,13 +34,13 @@ public partial class NotchWindow
     {
         _board = Board.Load(_settings.Widgets, _settings.WidgetSizes);
         // Das Raster hält die Maus fest, weil die Kacheln während des Vergrösserns neu entstehen.
-        WidgetGrid.MouseMove += (_, e) => OnResizeMove(e.GetPosition(WidgetGrid));
-        WidgetGrid.MouseLeftButtonUp += (_, _) => EndResize(true);
-        WidgetGrid.LostMouseCapture += (_, e) => { if (e.OriginalSource == WidgetGrid) EndResize(false); };
+        WidgetGrid.PointerMoved += (_, e) => OnResizeMove(e.GetPosition(WidgetGrid));
+        WidgetGrid.PointerReleased += (_, _) => EndResize(true);
+        WidgetGrid.PointerCaptureLost += (_, e) => { if (e.Source == WidgetGrid) EndResize(false); };
         BuildGrid();
     }
 
-    Brush Res(string key) => (Brush)FindResource(key);
+    IBrush Res(string key) => (IBrush)this.FindResource(key)!;
 
     void RefreshWidgets() { _load.Sample(); foreach (var update in _faces.Values) update(); }
     void RefreshFocusTile() { if (_faces.TryGetValue("focus", out var update)) update(); }
@@ -53,7 +49,7 @@ public partial class NotchWindow
     {
         // Wo die Kacheln gerade zu sehen sind: Von dort gleiten sie an den neuen Ort.
         var before = _tiles.ToDictionary(t => t.Key, t => new Rect(Canvas.GetLeft(t.Value), Canvas.GetTop(t.Value), t.Value.Width, t.Value.Height));
-        if (dropped != null && before.TryGetValue(dropped, out var at)) before[dropped] = Rect.Offset(at, offset);
+        if (dropped != null && before.TryGetValue(dropped, out var at)) before[dropped] = at.Translate(offset);
         WidgetGrid.Children.Clear();
         _faces.Clear();
         _tiles.Clear();
@@ -71,17 +67,15 @@ public partial class NotchWindow
             var to = RectOf(area);
             Canvas.SetLeft(tile, to.X); Canvas.SetTop(tile, to.Y);
             WidgetGrid.Children.Add(tile);
-            if (id == dropped || id == _resize?.Id) System.Windows.Controls.Panel.SetZIndex(tile, 1);
-            if (!IsVisible || !SystemParameters.ClientAreaAnimation || !before.TryGetValue(id, out var from) || from == to) continue;
-            Glide(tile, Canvas.LeftProperty, from.X, to.X); Glide(tile, Canvas.TopProperty, from.Y, to.Y);
-            Glide(tile, WidthProperty, from.Width, to.Width); Glide(tile, HeightProperty, from.Height, to.Height);
+            if (id == dropped || id == _resize?.Id) tile.ZIndex = 1;
+            if (!IsVisible || !before.TryGetValue(id, out var from) || from == to) continue;
+            Anim.Run(this, tile, "glide", 0, 1, 180, x =>
+            {
+                Canvas.SetLeft(tile, from.X + (to.X - from.X) * x); Canvas.SetTop(tile, from.Y + (to.Y - from.Y) * x);
+                tile.Width = from.Width + (to.Width - from.Width) * x; tile.Height = from.Height + (to.Height - from.Height) * x;
+            });
         }
         RefreshWidgets();
-
-        static void Glide(FrameworkElement el, DependencyProperty p, double from, double to)
-        {
-            if (from != to) el.BeginAnimation(p, new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase(), FillBehavior = FillBehavior.Stop });
-        }
     }
 
     static Rect RectOf(Area a) => new(a.X * TileStep, a.Y * TileStep, a.W * TileStep - 8, a.H * TileStep - 8);
@@ -127,12 +121,12 @@ public partial class NotchWindow
     void ShowEdit()
     {
         var on = _editing && _tab == 0;
-        EditDone.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        Gear.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        EditDone.IsVisible = on;
+        Gear.IsVisible = !on;
         ShowOpenHud();
     }
 
-    void OnEditDone(object s, RoutedEventArgs e) => EditMode(false);
+    void OnEditDone(object? s, RoutedEventArgs e) => EditMode(false);
 
     // ---------- Vergrössern ----------
 
@@ -168,13 +162,15 @@ public partial class NotchWindow
         return e & allowed;
     }
 
-    static System.Windows.Input.Cursor? CursorOf(Edges e) => e switch
+    static readonly Cursor SizeX = new(StandardCursorType.SizeWestEast), SizeY = new(StandardCursorType.SizeNorthSouth),
+        SizeDown = new(StandardCursorType.TopLeftCorner), SizeUp = new(StandardCursorType.TopRightCorner);
+    static Cursor? CursorOf(Edges e) => e switch
     {
         Edges.None => null,
-        Edges.Left or Edges.Right => System.Windows.Input.Cursors.SizeWE,
-        Edges.Top or Edges.Bottom => System.Windows.Input.Cursors.SizeNS,
-        Edges.Left | Edges.Top or Edges.Right | Edges.Bottom => System.Windows.Input.Cursors.SizeNWSE,
-        _ => System.Windows.Input.Cursors.SizeNESW
+        Edges.Left or Edges.Right => SizeX,
+        Edges.Top or Edges.Bottom => SizeY,
+        Edges.Left | Edges.Top or Edges.Right | Edges.Bottom => SizeDown,
+        _ => SizeUp
     };
 
     /// <summary>Fläche, wenn die Kanten um <paramref name="d"/> gezogen werden, eingerastet auf ganze Kacheln.</summary>
@@ -189,9 +185,10 @@ public partial class NotchWindow
         return new(x1, y1, x2 - x1, y2 - y1);
     }
 
-    internal void StartResize(string id, Area from, Edges edges, Point press)
+    internal void StartResize(string id, Area from, Edges edges, Point press, IPointer? pointer = null)
     {
-        if (IsVisible && !WidgetGrid.CaptureMouse()) return; // im Selbsttest gibt es kein Fenster
+        pointer?.Capture(WidgetGrid); // im Selbsttest gibt es keine Maus
+        _resizing = pointer;
         _resize = (id, from, _board, press, edges, false);
         WidgetGrid.Cursor = CursorOf(edges);
     }
@@ -199,7 +196,7 @@ public partial class NotchWindow
     internal void OnResizeMove(Point p)
     {
         if (_resize is not { } r) return;
-        var d = p - r.Press;
+        Vector d = p - r.Press;
         if (!r.Moved) { if (d.Length < 6) return; _resize = r with { Moved = true }; }
         var to = Pull(r.From, r.Edges.HasFlag(Edges.Left), r.Edges.HasFlag(Edges.Right), r.Edges.HasFlag(Edges.Top), r.Edges.HasFlag(Edges.Bottom), d);
         // Immer von der Ausgangslage aus rechnen, sonst wandern die anderen beim Hin und Her.
@@ -213,7 +210,8 @@ public partial class NotchWindow
         if (_resize is not { } r) return;
         _resize = null;
         WidgetGrid.Cursor = null;
-        WidgetGrid.ReleaseMouseCapture();
+        _resizing?.Capture(null);
+        _resizing = null;
         if (!r.Moved) return;
         if (keep) SaveBoard(); else _board = r.Start;
         BuildGrid();
@@ -221,18 +219,19 @@ public partial class NotchWindow
 
     // ---------- Kacheln ----------
 
-    FrameworkElement EmptyTile(int slot)
+    Control EmptyTile(int slot)
     {
         var frame = new Rectangle { RadiusX = 16, RadiusY = 16, Stroke = Res("Hover"), StrokeThickness = 1.5, StrokeDashArray = [4, 4] };
         var plus = Glyph("\uE710", 14, "Faint");
-        var tile = new Grid { Width = TileSize, Height = TileSize, Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = T("Widget hinzufügen"), Children = { frame, plus } };
-        tile.MouseEnter += (_, _) => { frame.Stroke = Res("Faint"); plus.Foreground = Res("Ink"); };
-        tile.MouseLeave += (_, _) => { frame.Stroke = Res("Hover"); plus.Foreground = Res("Faint"); };
-        tile.MouseLeftButtonUp += (_, _) => { _slot = slot; Select(PagePicker); };
+        var tile = new Grid { Width = TileSize, Height = TileSize, Background = Brushes.Transparent, Cursor = Hand, Children = { frame, plus } };
+        ToolTip.SetTip(tile, T("Widget hinzufügen"));
+        tile.PointerEntered += (_, _) => { frame.Stroke = Res("Faint"); plus.Foreground = Res("Ink"); };
+        tile.PointerExited += (_, _) => { frame.Stroke = Res("Hover"); plus.Foreground = Res("Faint"); };
+        tile.PointerReleased += (_, e) => { if (e.InitialPressMouseButton != MouseButton.Left || !Over(tile, e)) return; _slot = slot; Select(PagePicker); };
         return tile;
     }
 
-    FrameworkElement WidgetTile(string id, Area area)
+    Control WidgetTile(string id, Area area)
     {
         var action = ActionOf(id);
         var active = _resize?.Id == id;
@@ -240,9 +239,10 @@ public partial class NotchWindow
         var back = new Border { CornerRadius = new(16), Background = Res(active ? "Hover" : "Raised") };
         var remove = new Button
         {
-            Style = (Style)FindResource("IconButton"), Content = "\uE711", FontSize = 8, Width = 20, Height = 20, Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3E)),
-            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new(-4, -4, 0, 0), Visibility = Visibility.Hidden, ToolTip = T("Widget entfernen")
+            Theme = ThemeOf("IconButton"), Content = "\uE711", FontSize = 8, Width = 20, Height = 20, Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3E)),
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new(-4, -4, 0, 0)
         };
+        ToolTip.SetTip(remove, T("Widget entfernen"));
         remove.Click += (_, _) => SetWidget(area.Slot, "");
         var edges = EdgesOf(id, area);
         var corner = CornerOf(area, edges);
@@ -252,43 +252,46 @@ public partial class NotchWindow
         var move = new TranslateTransform();
         var scale = new ScaleTransform(1, 1);
         var tilt = new RotateTransform();
-        var hand = action != null ? System.Windows.Input.Cursors.Hand : null;
+        var hand = action != null ? Hand : null;
         var tile = new Grid
         {
-            Width = size.Width, Height = size.Height, Background = Brushes.Transparent, ToolTip = Notch.Widgets.NameOf(id), Cursor = hand,
-            RenderTransformOrigin = new(0.5, 0.5), RenderTransform = new TransformGroup { Children = { scale, tilt, move } }, Children = { back, Face(id, _faces, area.W, area.H), grip, remove }
+            Width = size.Width, Height = size.Height, Background = Brushes.Transparent, Cursor = hand,
+            RenderTransformOrigin = RelativePoint.Center, RenderTransform = new TransformGroup { Children = { scale, tilt, move } }, Children = { back, Face(id, _faces, area.W, area.H), grip, remove }
         };
+        ToolTip.SetTip(tile, Notch.Widgets.NameOf(id));
 
         Point start = default;
         bool down = false, dragging = false, held = false;
-        var hold = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        var hold = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
         hold.Tick += (_, _) => { hold.Stop(); if (!down || dragging) return; held = true; Scale(1); EditMode(true); };
-        tile.MouseRightButtonUp += (_, _) => { if (!down) EditMode(!_editing); };
-        if (id == "volume") tile.MouseWheel += (_, e) => { ChangeVolume(Math.Sign(e.Delta)); e.Handled = true; };
+        if (id == "volume") tile.PointerWheelChanged += (_, e) => { ChangeVolume(Math.Sign(e.Delta.Y)); e.Handled = true; };
         _editTiles.Add(ShowTools);
         ShowTools();
-        tile.MouseEnter += (_, _) => { if (_resize == null) Hover(true); };
-        tile.MouseLeave += (_, _) => { if (!active || _resize == null) Hover(false); };
-        tile.MouseLeftButtonDown += (_, e) =>
+        tile.PointerEntered += (_, _) => { if (_resize == null) Hover(true); };
+        tile.PointerExited += (_, _) => { if (!active || _resize == null) Hover(false); };
+        tile.PointerPressed += (_, e) =>
         {
-            var edge = !_editing ? Edges.None : EdgeAt(e.GetPosition(tile), tile.ActualWidth, tile.ActualHeight, edges, corner);
-            if (edge != Edges.None) { StartResize(id, area, edge, e.GetPosition(WidgetGrid)); return; }
-            start = e.GetPosition(WidgetGrid); down = tile.CaptureMouse(); held = false; Scale(0.94);
+            if (!e.Properties.IsLeftButtonPressed) return;
+            var edge = !_editing ? Edges.None : EdgeAt(e.GetPosition(tile), tile.Bounds.Width, tile.Bounds.Height, edges, corner);
+            if (edge != Edges.None) { StartResize(id, area, edge, e.GetPosition(WidgetGrid), e.Pointer); return; }
+            start = e.GetPosition(WidgetGrid); down = true; e.Pointer.Capture(tile); held = false; Scale(0.94);
             if (!_editing) hold.Start();
         };
-        tile.MouseMove += (_, e) =>
+        tile.PointerMoved += (_, e) =>
         {
-            if (!down) { tile.Cursor = _editing ? CursorOf(EdgeAt(e.GetPosition(tile), tile.ActualWidth, tile.ActualHeight, edges, corner)) : hand; return; }
-            var d = e.GetPosition(WidgetGrid) - start;
+            if (!down) { tile.Cursor = _editing ? CursorOf(EdgeAt(e.GetPosition(tile), tile.Bounds.Width, tile.Bounds.Height, edges, corner)) : hand; return; }
+            Vector d = e.GetPosition(WidgetGrid) - start;
             if (!dragging && d.Length < 6) return;
-            if (!dragging) { dragging = true; Scale(1.06); hold.Stop(); System.Windows.Controls.Panel.SetZIndex(tile, 1); }
+            if (!dragging) { dragging = true; Scale(1.06); hold.Stop(); tile.ZIndex = 1; }
             move.X = d.X; move.Y = d.Y;
         };
-        tile.MouseLeftButtonUp += (_, e) =>
+        tile.PointerReleased += (_, e) =>
         {
+            if (e.InitialPressMouseButton == MouseButton.Right && !down) { EditMode(!_editing); return; }
             if (!down) return;
             var (wasDrag, at) = (dragging, e.GetPosition(WidgetGrid));
-            tile.ReleaseMouseCapture();
+            Reset();
+            e.Pointer.Capture(null);
             if (!wasDrag) { if (!held && !_editing) action?.Invoke(); return; }
             if (SlotAt(at) < 0) return;
             var d = at - start;
@@ -302,29 +305,27 @@ public partial class NotchWindow
             SaveBoard();
             BuildGrid(id, d);
         };
-        // Greift auch, wenn Windows das Ziehen abbricht.
-        tile.LostMouseCapture += (_, _) => { hold.Stop(); down = dragging = false; move.X = move.Y = 0; Scale(1); System.Windows.Controls.Panel.SetZIndex(tile, 0); };
+        // Greift auch, wenn das System das Ziehen abbricht.
+        tile.PointerCaptureLost += (_, _) => { if (down) Reset(); };
         return tile;
 
+        void Reset() { hold.Stop(); down = dragging = false; move.X = move.Y = 0; Scale(1); tile.ZIndex = 0; }
         void Hover(bool on) => back.Background = Res(on ? "Hover" : "Raised");
 
         void ShowTools()
         {
-            remove.Visibility = _editing ? Visibility.Visible : Visibility.Hidden;
-            grip.Visibility = _editing && corner != Edges.None ? Visibility.Visible : Visibility.Hidden;
+            remove.IsVisible = _editing;
+            grip.IsVisible = _editing && corner != Edges.None;
             tile.Cursor = _editing ? null : hand;
             // Leichtes Wackeln zeigt, dass man gerade bearbeitet. Grosse Kacheln weniger, sonst schwingen ihre Ränder zu weit.
-            var wobble = _editing && !active && IsVisible && SystemParameters.ClientAreaAnimation;
-            var angle = 1.0 / Math.Max(area.W, area.H);
-            tilt.BeginAnimation(RotateTransform.AngleProperty, !wobble ? null : new DoubleAnimation(-angle, angle, TimeSpan.FromMilliseconds(140 + area.Slot * 7))
-                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+            Anim.Stop(tile, "wobble");
+            tilt.Angle = 0;
+            if (_editing && !active) Anim.Swing(this, tile, "wobble", 1.0 / Math.Max(area.W, area.H), 140 + area.Slot * 7, v => tilt.Angle = v);
         }
 
         void Scale(double to)
         {
-            var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(110)) { EasingFunction = new CubicEase() };
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, a);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, a);
+            Anim.Run(this, tile, "scale", scale.ScaleX, to, 110, v => scale.ScaleX = scale.ScaleY = v);
         }
 
         // Ein Bogen genau auf der runden Ecke, wie bei den Widgets von Apple.
@@ -333,12 +334,13 @@ public partial class NotchWindow
             const double r = 16, from = 8 * Math.PI / 180, to = 82 * Math.PI / 180;
             bool left = at.HasFlag(Edges.Left), top = at.HasFlag(Edges.Top);
             Point On(double a) => new(left ? r - r * Math.Cos(a) : r * Math.Cos(a), top ? r - r * Math.Sin(a) : r * Math.Sin(a));
-            var arc = new PathGeometry([new PathFigure(On(from), [new ArcSegment(On(to), new(r, r), 0, false, left == top ? SweepDirection.Clockwise : SweepDirection.Counterclockwise, true)], false)]);
+            var arc = new StreamGeometry();
+            using (var g = arc.Open()) { g.BeginFigure(On(from), false); g.ArcTo(On(to), new(r, r), 0, false, left == top ? SweepDirection.Clockwise : SweepDirection.CounterClockwise); g.EndFigure(false); }
             return new Canvas
             {
                 Width = r, Height = r, IsHitTestVisible = false,
                 HorizontalAlignment = left ? HorizontalAlignment.Left : HorizontalAlignment.Right, VerticalAlignment = top ? VerticalAlignment.Top : VerticalAlignment.Bottom,
-                Children = { new Path { Data = arc, Stroke = Res("Ink"), StrokeThickness = 4, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round } }
+                Children = { new Path { Data = arc, Stroke = Res("Ink"), StrokeThickness = 4, StrokeLineCap = PenLineCap.Round } }
             };
         }
     }
@@ -354,36 +356,24 @@ public partial class NotchWindow
         "claude" or "chatgpt" => () => OpenChat(id),
         "volume" => () => ChangeVolume(0),
         "focus" => Timer.Toggle,
-        "battery" => () => Shell("ms-settings:powersleep"),
-        "system" => () => Shell("taskmgr.exe"),
+        "battery" when System_.PowerSettings is { } settings => () => Shell(settings),
+        "system" when System_.TaskManager is { } tasks => () => Shell(tasks),
         _ when Notch.Widgets.AppOf(id) is { } app => () => { Close_(); app.Launch(); },
         _ => null
     };
 
-    void Shell(string what)
-    {
-        Close_();
-        try { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true }); }
-        catch (System.ComponentModel.Win32Exception e) { Log.Write(what, e); }
-    }
+    void Shell(string what) { Close_(); System_.Open(what); }
 
-    static readonly Brush Green = Solid(0x32, 0xD1, 0x5B), Red = Solid(0xFF, 0x5A, 0x4F), Clay = Solid(0xD9, 0x77, 0x57);
-    static Brush Solid(byte r, byte g, byte b) { var x = new SolidColorBrush(Color.FromRgb(r, g, b)); x.Freeze(); return x; }
+    static readonly IBrush Green = Solid(0x32, 0xD1, 0x5B), Red = Solid(0xFF, 0x5A, 0x4F), Clay = Solid(0xD9, 0x77, 0x57);
+    static IBrush Solid(byte r, byte g, byte b) => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
+    static readonly FontFeatureCollection Tabular = FontFeatureCollection.Parse("tnum");
 
     TextBlock Text(double size, FontWeight weight, string brush)
     {
-        var t = new TextBlock { FontSize = size, FontWeight = weight, Foreground = Res(brush), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        System.Windows.Documents.Typography.SetNumeralAlignment(t, FontNumeralAlignment.Tabular);
-        return t;
+        return new TextBlock { FontSize = size, FontWeight = weight, Foreground = Res(brush), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontFeatures = Tabular };
     }
 
-    TextBlock Glyph(string g, double size, string brush)
-    {
-        var t = Text(size, FontWeights.Normal, brush);
-        t.Text = g;
-        t.FontFamily = (System.Windows.Media.FontFamily)FindResource("Icons");
-        return t;
-    }
+    Icon Glyph(string g, double size, string brush) => new() { Code = g, FontSize = size, Foreground = Res(brush), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
     Path Logo(string id, double size)
     {
@@ -409,30 +399,29 @@ public partial class NotchWindow
             double a = i * Math.PI / 5 + 0.16, r = c - w / 2 - (i % 2) * size * 0.05;
             g.Children.Add(new LineGeometry(new(c, c), new(c + r * Math.Cos(a), c + r * Math.Sin(a))));
         }
-        g.Freeze();
         p.Data = g; p.Stroke = Clay; p.StrokeThickness = w;
-        p.StrokeStartLineCap = p.StrokeEndLineCap = PenLineCap.Round;
+        p.StrokeLineCap = PenLineCap.Round;
     }
 
     // ---------- Auswahl ----------
 
-    void OnSearch(object s, TextChangedEventArgs e)
+    void OnSearch(object? s, TextChangedEventArgs e)
     {
-        SearchHint.Visibility = Search.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+        SearchHint.IsVisible = string.IsNullOrEmpty(Search.Text);
         _ = FillPicker();
     }
 
-    void OnSearchKey(object s, KeyEventArgs e)
+    void OnSearchKey(object? s, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { Select(0); e.Handled = true; }
-        else if (e.Key == Key.Enter && PickerWidgets.Children.Cast<FrameworkElement>().Concat(PickerList.Children.Cast<FrameworkElement>()).FirstOrDefault() is { } first) { Pick((string)first.Tag); e.Handled = true; }
+        else if (e.Key == Key.Enter && PickerWidgets.Children.Concat(PickerList.Children).FirstOrDefault() is { } first) { Pick((string)first.Tag!); e.Handled = true; }
     }
 
     internal async Task FillPicker()
     {
         var run = ++_pickerRun;
-        var query = Search.Text.Trim();
-        PickerScroll.ScrollToTop();
+        var query = (Search.Text ?? "").Trim();
+        PickerScroll.ScrollToHome();
         // Die eigenen Widgets sind sofort da, die Apps kommen nach.
         var widgets = FillGroup(PickerWidgetsHead, PickerWidgets, Notch.Widgets.BuiltIn.Select(b => b.Id), query);
         // Nur eine Abfrage aufs Mal: Zwei gleichzeitig kommen sich in der Shell in die Quere.
@@ -441,13 +430,13 @@ public partial class NotchWindow
         {
             FillGroup(PickerAppsHead, PickerList, [], query);
             PickerInfo.Text = T("Apps werden geladen …");
-            PickerInfo.Visibility = Visibility.Visible;
+            PickerInfo.IsVisible = true;
         }
         var apps = await _apps;
         if (run != _pickerRun) return;
         var found = widgets + FillGroup(PickerAppsHead, PickerList, apps.Select(Notch.Widgets.AppId), query);
         PickerInfo.Text = T("Nichts gefunden");
-        PickerInfo.Visibility = found == 0 ? Visibility.Visible : Visibility.Collapsed;
+        PickerInfo.IsVisible = found == 0;
     }
 
     /// <summary>Füllt eine Gruppe der Auswahl. Ohne Treffer verschwindet auch ihr Titel.</summary>
@@ -458,24 +447,25 @@ public partial class NotchWindow
         foreach (var id in all.Where(id => !_settings.Widgets.Contains(id) && Notch.Widgets.NameOf(id).Contains(query, StringComparison.CurrentCultureIgnoreCase)))
             panel.Children.Add(PickerTile(id, faces));
         foreach (var update in faces.Values) update();
-        head.Visibility = panel.Visibility = panel.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        head.IsVisible = panel.IsVisible = panel.Children.Count > 0;
         return panel.Children.Count;
     }
 
-    FrameworkElement PickerTile(string id, Dictionary<string, Action> faces)
+    Control PickerTile(string id, Dictionary<string, Action> faces)
     {
         var name = Notch.Widgets.NameOf(id);
         var back = new Border { CornerRadius = new(16), Background = Res("Raised") };
-        var label = Text(11, FontWeights.Normal, "Muted");
-        label.Text = name; label.TextTrimming = TextTrimming.CharacterEllipsis; label.Margin = new(0, 6, 0, 0);
+        var label = Text(11, FontWeight.Normal, "Muted");
+        label.Text = name; label.HorizontalAlignment = HorizontalAlignment.Center; label.TextTrimming = TextTrimming.CharacterEllipsis; label.Margin = new(0, 6, 0, 0);
         var tile = new StackPanel
         {
-            Tag = id, Width = 76, Margin = new(0, 0, 8, 12), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = name,
+            Tag = id, Width = 76, Margin = new(0, 0, 8, 12), Background = Brushes.Transparent, Cursor = Hand,
             Children = { new Grid { Width = TileSize, Height = TileSize, Children = { back, Face(id, faces, 1, 1) } }, label }
         };
-        tile.MouseEnter += (_, _) => { back.Background = Res("Hover"); label.Foreground = Res("Ink"); };
-        tile.MouseLeave += (_, _) => { back.Background = Res("Raised"); label.Foreground = Res("Muted"); };
-        tile.MouseLeftButtonUp += (_, _) => Pick(id);
+        ToolTip.SetTip(tile, name);
+        tile.PointerEntered += (_, _) => { back.Background = Res("Hover"); label.Foreground = Res("Ink"); };
+        tile.PointerExited += (_, _) => { back.Background = Res("Raised"); label.Foreground = Res("Muted"); };
+        tile.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Left && Over(tile, e)) Pick(id); };
         return tile;
     }
 

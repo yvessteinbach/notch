@@ -12,7 +12,7 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
     string? _pending, _turn;
 
     protected override string? SavedFolder { get => settings.ChatGptFolder; set { settings.ChatGptFolder = value; settings.Save(); } }
-    protected override string? FindCli() => InPath("codex.exe", "codex.cmd");
+    protected override string? FindCli() => InPath("codex");
     protected override string Missing => T("Die Codex-CLI wurde nicht gefunden. Installiere sie, melde dich mit «codex login» an und versuche es nochmals.");
     protected override IEnumerable<string> Arguments() => ["app-server"];
     protected override IEnumerable<string> ResumeArguments(string session) => ["resume", session];
@@ -164,7 +164,7 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
         var root = Path.Combine(Home, ".codex", "sessions");
         for (var day = 0; day < 7; day++)
         {
-            var folder = new DirectoryInfo(Path.Combine(root, DateTime.Now.AddDays(-day).ToString("yyyy'\\'MM'\\'dd")));
+            var folder = new DirectoryInfo(Path.Combine([root, .. DateTime.Now.AddDays(-day).ToString("yyyy-MM-dd").Split('-')]));
             if (!folder.Exists) continue;
             foreach (var file in folder.EnumerateFiles("rollout-*.jsonl"))
             {
@@ -205,7 +205,7 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
         if (head.Contains("\"originator\":\"notch\"") || head.Contains("\"subagent\"")) return (null, true);
         int start = Last("task_started"), end = Math.Max(Last("task_complete"), Last("turn_aborted"));
         var cwd = Regex.Match(head, "\"cwd\":\"(.*?)\"").Groups[1].Value.Replace("\\\\", "\\");
-        return (new(id, Path.GetFileName(cwd.TrimEnd('\\')), start > end ? RunState.Busy : RunState.Idle), start >= 0 || end >= 0);
+        return (new(id, cwd.Split('/', '\\').LastOrDefault(x => x != "") ?? cwd, start > end ? RunState.Busy : RunState.Idle), start >= 0 || end >= 0);
 
         int Last(string type) => tail.LastIndexOf($"\"type\":\"event_msg\",\"payload\":{{\"type\":\"{type}\"", StringComparison.Ordinal);
     }

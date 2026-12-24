@@ -1,12 +1,12 @@
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO.Compression;
 using System.Text.Json;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 
 namespace Notch;
 
@@ -25,7 +25,7 @@ public sealed class Settings
     public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".notch");
     static string File_ => Path.Combine(Folder, "settings.json");
 
-    /// <summary>"de", "en" oder leer für die Sprache von Windows.</summary>
+    /// <summary>"de", "en" oder leer für die Sprache des Systems.</summary>
     public string? Language { get; set; }
     public bool RecordClipboard { get; set; } = true;
     public bool ShowLive { get; set; } = true;
@@ -73,11 +73,14 @@ public abstract class Observable : INotifyPropertyChanged
 public sealed class ShelfItem(string path) : Observable
 {
     bool _selected;
-    ImageSource? _icon;
+    Bitmap? _icon;
     public string FullPath { get; } = path;
-    public string Name { get; } = Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
+    public string Name { get; } = Path.GetFileName(Path.TrimEndingDirectorySeparator(path)) is { Length: > 0 } n ? n : path;
     public bool Selected { get => _selected; set { _selected = value; Raise(nameof(Selected)); } }
-    public ImageSource? Icon { get => _icon; set { _icon = value; Raise(nameof(Icon)); } }
+    public Bitmap? Icon { get => _icon; set { _icon = value; Raise(nameof(Icon)); Raise(nameof(NoIcon)); } }
+    public bool NoIcon => _icon == null;
+    /// <summary>Symbol, solange oder falls es kein Vorschaubild gibt.</summary>
+    public string Glyph => Directory.Exists(FullPath) ? "\uE8B7" : "\uE8A5";
     public bool Exists => File.Exists(FullPath) || Directory.Exists(FullPath);
 }
 
@@ -109,7 +112,7 @@ public sealed class Shelf
         for (var i = 0; i < 4 && item.Icon == null; i++)
         {
             if (i > 0) await Task.Delay(400 * i);
-            item.Icon = await Task.Run(() => Native.Thumbnail(item.FullPath, 96));
+            item.Icon = await Task.Run(() => Platform.Current.Thumbnail(item.FullPath, 96));
         }
     }
 
@@ -134,7 +137,7 @@ public sealed class Shelf
     /// <summary>Packt die Dateien in ein ZIP neben der ersten Datei.</summary>
     public static async Task<string> ZipAsync(IReadOnlyList<string> paths)
     {
-        var dir = Path.GetDirectoryName(paths[0].TrimEnd('\\')) ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var dir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(paths[0])) ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var target = Unique(Path.Combine(dir, paths.Count == 1 ? Path.GetFileNameWithoutExtension(paths[0]) + ".zip" : T("Archiv") + ".zip"));
         await Task.Run(() =>
         {
@@ -145,7 +148,7 @@ public sealed class Shelf
                 foreach (var p in paths)
                 {
                     // Gleichnamige Dateien aus verschiedenen Ordnern nicht überschreiben.
-                    var name = Path.GetFileName(p.TrimEnd('\\'));
+                    var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(p));
                     var root = name;
                     for (var n = 2; !used.Add(root); n++) root = $"{Path.GetFileNameWithoutExtension(name)} ({n}){Path.GetExtension(name)}";
                     if (!Directory.Exists(p)) { zip.CreateEntryFromFile(p, root); continue; }
@@ -165,38 +168,40 @@ public sealed class Shelf
 public sealed class ClipItem
 {
     public string? Text { get; init; }
-    public BitmapSource? Image { get; init; }
+    public Bitmap? Image { get; init; }
     public string[]? Files { get; init; }
     public DateTime At { get; init; } = DateTime.Now;
 
     public bool IsImage => Image != null;
+    public bool ShowGlyph => Image == null;
     public string Time => At.ToString("HH:mm");
     public string Glyph => Files != null ? "\uE8B7" : IsLink ? "\uE71B" : "\uE8A5";
     bool IsLink => Text != null && Uri.TryCreate(Text.Trim(), UriKind.Absolute, out var u) && u.Scheme is "http" or "https";
     public string Preview => Files != null ? string.Join(", ", Files.Select(Path.GetFileName))
-        : Image != null ? T("Bild · {0} × {1}", Image.PixelWidth, Image.PixelHeight)
+        : Image != null ? T("Bild · {0} × {1}", Image.PixelSize.Width, Image.PixelSize.Height)
         : string.Join(' ', Text![..Math.Min(Text!.Length, 400)].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     public bool SameAs(ClipItem o) =>
         Text != null ? Text == o.Text
         : Files != null ? o.Files != null && Files.SequenceEqual(o.Files)
-        : Image != null && o.Image != null && Image.PixelWidth == o.Image.PixelWidth && Image.PixelHeight == o.Image.PixelHeight && Pixels(Image).SequenceEqual(Pixels(o.Image));
+        : Image != null && o.Image != null && Image.PixelSize == o.Image.PixelSize && Pixels.Of(Image).AsSpan().SequenceEqual(Pixels.Of(o.Image));
 
-    static byte[] Pixels(BitmapSource s)
+    public async Task<DataTransfer> ToDataAsync(IStorageProvider storage)
     {
-        var stride = (s.PixelWidth * s.Format.BitsPerPixel + 7) / 8;
-        var d = new byte[stride * s.PixelHeight];
-        s.CopyPixels(d, stride, 0);
+        var d = new DataTransfer();
+        if (Text != null) d.Add(DataTransferItem.CreateText(Text));
+        if (Image != null) d.Add(DataTransferItem.Create(DataFormat.Bitmap, Image));
+        if (Files != null) await AddFiles(d, storage, Files);
         return d;
     }
 
-    public System.Windows.DataObject ToData()
+    public static async Task AddFiles(DataTransfer d, IStorageProvider storage, IEnumerable<string> files)
     {
-        var d = new System.Windows.DataObject();
-        if (Text != null) d.SetText(Text);
-        if (Image != null) d.SetImage(Image);
-        if (Files != null) { var c = new StringCollection(); c.AddRange(Files); d.SetFileDropList(c); }
-        return d;
+        foreach (var f in files)
+        {
+            IStorageItem? item = Directory.Exists(f) ? await storage.TryGetFolderFromPathAsync(f) : await storage.TryGetFileFromPathAsync(f);
+            if (item != null) d.Add(DataTransferItem.CreateFile(item));
+        }
     }
 }
 
@@ -204,11 +209,9 @@ public sealed class ClipItem
 public sealed class ClipboardHistory(Settings settings)
 {
     const int MaxItems = 50, MaxImages = 10;
-    // Damit markieren Passwortmanager Inhalte, die niemand aufzeichnen soll.
-    static readonly string[] Private = ["ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore"];
     public ObservableCollection<ClipItem> Items { get; } = [];
 
-    public async Task CaptureAsync()
+    public async Task CaptureAsync(IClipboard clipboard)
     {
         if (!settings.RecordClipboard) return;
         for (var attempt = 0; attempt < 4; attempt++)
@@ -216,34 +219,29 @@ public sealed class ClipboardHistory(Settings settings)
             await Task.Delay(60 + attempt * 80);
             try
             {
-                var data = System.Windows.Clipboard.GetDataObject();
-                if (data != null && !IsPrivate(data) && Read(data) is { } item) Add(item);
+                using var data = await clipboard.TryGetDataAsync();
+                if (data != null && !await IsPrivate(data) && await Read(data) is { } item) Add(item);
                 return;
             }
             // Eine andere App hält die Zwischenablage gerade offen: nochmals versuchen.
-            catch (System.Runtime.InteropServices.ExternalException) { }
+            catch (Exception e) when (e is System.Runtime.InteropServices.ExternalException or TimeoutException) { }
             catch (Exception e) { Log.Write("Zwischenablage lesen", e); return; }
         }
     }
 
-    internal static bool IsPrivate(System.Windows.IDataObject d)
+    internal static async Task<bool> IsPrivate(IAsyncDataTransfer d)
     {
-        if (Private.Any(f => d.GetDataPresent(f, false))) return true;
+        if (d.Formats.Any(f => Platform.Current.PrivateFormats.Contains(f.Identifier))) return true;
         const string history = "CanIncludeInClipboardHistory";
-        return d.GetDataPresent(history, false) && d.GetData(history, false) is MemoryStream m && m.Length >= 4 && m.ReadByte() == 0;
+        return d.Formats.Any(f => f.Identifier == history) && await d.TryGetValueAsync(DataFormat.CreateBytesPlatformFormat(history)) is { Length: >= 4 } m && m[0] == 0;
     }
 
-    static ClipItem? Read(System.Windows.IDataObject d)
+    static async Task<ClipItem?> Read(IAsyncDataTransfer d)
     {
-        if (d.GetDataPresent(System.Windows.DataFormats.FileDrop) && d.GetData(System.Windows.DataFormats.FileDrop) is string[] { Length: > 0 } files) return new() { Files = files };
-        if (d.GetDataPresent(System.Windows.DataFormats.UnicodeText) && d.GetData(System.Windows.DataFormats.UnicodeText) is string t && !string.IsNullOrWhiteSpace(t)) return new() { Text = t };
-        if (d.GetDataPresent(System.Windows.DataFormats.Bitmap) && System.Windows.Clipboard.GetImage() is { } img)
-        {
-            // Screenshots haben oft einen kaputten Alphakanal, darum ohne Transparenz ablegen.
-            var solid = new WriteableBitmap(new FormatConvertedBitmap(img, PixelFormats.Bgr32, null, 0));
-            solid.Freeze();
-            return new() { Image = solid };
-        }
+        if (d.Contains(DataFormat.File) && await d.TryGetFilesAsync() is { Length: > 0 } files && files.Select(f => f.TryGetLocalPath()).OfType<string>().ToArray() is { Length: > 0 } paths) return new() { Files = paths };
+        if (d.Contains(DataFormat.Text) && await d.TryGetTextAsync() is { } t && !string.IsNullOrWhiteSpace(t)) return new() { Text = t };
+        // Screenshots haben oft einen kaputten Alphakanal, darum ohne Transparenz ablegen.
+        if (d.Contains(DataFormat.Bitmap) && await d.TryGetBitmapAsync() is { } img) using (img) return new() { Image = Pixels.Solid(img) };
         return null;
     }
 
@@ -255,12 +253,18 @@ public sealed class ClipboardHistory(Settings settings)
         while (Items.Count > MaxItems) Items.RemoveAt(Items.Count - 1);
     }
 
-    public static async Task<bool> CopyAsync(System.Windows.DataObject data)
+    public static async Task<bool> CopyAsync(IClipboard clipboard, DataTransfer data)
     {
         for (var i = 0; i < 5; i++)
         {
-            try { System.Windows.Clipboard.SetDataObject(data, true); return true; }
-            catch (System.Runtime.InteropServices.ExternalException) { await Task.Delay(60); }
+            try
+            {
+                await clipboard.SetDataAsync(data);
+                // Damit der Inhalt auch nach dem Beenden der Notch noch da ist.
+                await clipboard.FlushAsync();
+                return true;
+            }
+            catch (Exception e) when (e is System.Runtime.InteropServices.ExternalException or TimeoutException) { await Task.Delay(60); }
         }
         return false;
     }

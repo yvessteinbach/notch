@@ -1,27 +1,49 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Windows braucht die Schnittstellen von Windows für die Mediensteuerung. Mac und Linux teilen sich das zweite Ziel. -->
+    <TargetFrameworks>net8.0-windows10.0.19041.0;net8.0</TargetFrameworks>
     <SelfContained>false</SelfContained>
     <RollForward>Major</RollForward>
+    <!-- Damit sich das ganze Projekt auch auf Mac und Linux öffnen und bauen lässt. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>notch.ico</ApplicationIcon>
     <AssemblyName>Notch</AssemblyName>
     <RootNamespace>Notch</RootNamespace>
-    <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
-    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' != 'net8.0'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <DefineConstants>$(DefineConstants);WINDOWS_APP</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Using Remove="System.Windows.Forms" />
-    <Using Remove="System.Drawing" />
-    <Using Include="System.IO" />
-    <ApplicationDefinition Include="src/App.xaml" />
-    <Page Remove="src/App.xaml" />
-    <Resource Include="notch.ico" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.2" />
+    <!-- Nur für den Selbsttest: zeichnet ohne Bildschirm. -->
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
+    <AvaloniaResource Include="notch.ico" />
   </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
+    <Compile Remove="src/Windows/**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net8.0'">
+    <Compile Remove="src/Mac/**;src/Linux/**;src/Unix.cs" />
+  </ItemGroup>
+  <!--
+    Die Quelltext-Erzeugung von Avalonia 12 läuft erst ab SDK 9.0.300. Damit das SDK 8 genügt, bleibt sie aus,
+    die Verweise auf die Elemente im XAML stehen dafür in src/NotchWindow.Names.cs.
+  -->
+  <Target Name="WithoutAvaloniaAnalyzers" BeforeTargets="CoreCompile">
+    <ItemGroup><Analyzer Remove="@(Analyzer)" Condition="$([System.String]::new('%(Filename)').StartsWith('Avalonia.'))" /></ItemGroup>
+  </Target>
+  <!-- Skia und HarfBuzz bringen für Windows über 100 MB Debug-Dateien mit, die niemand braucht. -->
+  <Target Name="WithoutNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup><ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' And $([System.String]::new('%(Filename)').StartsWith('lib'))" /></ItemGroup>
+  </Target>
 </Project>

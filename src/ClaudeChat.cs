@@ -7,7 +7,7 @@ namespace Notch;
 public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude")
 {
     protected override string? SavedFolder { get => settings.ClaudeFolder; set { settings.ClaudeFolder = value; settings.Save(); } }
-    protected override string? FindCli() => InPath("claude.exe", "claude.cmd");
+    protected override string? FindCli() => InPath("claude");
     protected override string Missing => T("Die Claude-CLI wurde nicht gefunden. Installiere Claude Code und versuche es nochmals.");
 
     // Freigaben laufen wie in der CLI eingestellt. Was nachfragen müsste, wird hier abgelehnt.
@@ -103,7 +103,8 @@ public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude"
 
         static bool Alive(int pid)
         {
-            try { using var p = System.Diagnostics.Process.GetProcessById(pid); return p.ProcessName.Contains("claude", StringComparison.OrdinalIgnoreCase) || p.ProcessName == "node"; }
+            // Auf Mac und Linux heisst der Prozess wie die Version, da zählt nur, ob es ihn gibt.
+            try { using var p = System.Diagnostics.Process.GetProcessById(pid); return !OperatingSystem.IsWindows() || p.ProcessName.Contains("claude", StringComparison.OrdinalIgnoreCase) || p.ProcessName == "node"; }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return false; }
         }
     }

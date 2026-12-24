@@ -14,11 +14,29 @@ concurrency:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, framework: net8.0-windows10.0.19041.0 }
+          - { os: macos-latest, framework: net8.0 }
+          - { os: ubuntu-latest, framework: net8.0 }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
-      - run: dotnet build -c Release -warnaserror
+      - run: dotnet build -c Release -f ${{ matrix.framework }} -warnaserror
+      # Zeichnet ohne Bildschirm. Der Teil «clis» fehlt, dafür braucht es angemeldete CLIs.
+      - run: dotnet run -c Release --no-build -f ${{ matrix.framework }} -- --selftest selftest --teil ablage,musik,raster,groessen,limits,hud,chat,sprache,kamera,unix
+      - if: always()
+        shell: bash
+        run: cat selftest/result*.txt
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: selftest-${{ matrix.os }}
+          path: selftest/*.png
+          retention-days: 7

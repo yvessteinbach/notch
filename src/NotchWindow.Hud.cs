@@ -1,30 +1,25 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Threading;
-using Forms = System.Windows.Forms;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace Notch;
 
 /// <summary>Kurze Anzeigen für das System: Lautstärke, Helligkeit, Akku, Feststelltaste und Audiogerät.</summary>
-public partial class NotchWindow
+internal sealed partial class NotchWindow
 {
-    const int HotkeyMute = 2, HotkeyDown = 3, HotkeyUp = 4;
     const double HudBar = 142;
 
     /// <summary>Mit <see cref="Level"/> ein Balken, sonst Text links und Wert rechts.</summary>
-    internal sealed record Hud(string Icon, string Text, string Value, double? Level = null, Brush? Accent = null, bool Dim = false);
+    internal sealed record Hud(string Icon, string Text, string Value, double? Level = null, IBrush? Accent = null, bool Dim = false);
 
-    internal readonly Volume Volume = new();
+    internal readonly Volume Volume = System_.Volume;
     readonly DispatcherTimer _hudEnd = new();
     Hud? _hud;
     bool? _caps, _plugged;
     int? _brightness;
     int _charge;
-    bool _volumeKeys;
     long _powerChanged;
-    IntPtr _brightnessWatch;
 
     void InitHud()
     {
@@ -47,31 +42,31 @@ public partial class NotchWindow
     void ShowOpenHud()
     {
         var on = _open && _hud != null && !(_editing && _tab == 0);
-        HudOpen.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        Status.Visibility = on || _editing && _tab == 0 ? Visibility.Hidden : Visibility.Visible;
+        HudOpen.IsVisible = on;
+        Conceal(Status, on || _editing && _tab == 0);
         if (!on || _hud is not { } h) return;
-        HudIcon.Text = h.Icon; HudIcon.Foreground = h.Accent ?? Res(h.Dim ? "Muted" : "Ink");
-        HudText.Text = h.Text; HudText.Visibility = h.Level == null ? Visibility.Visible : Visibility.Collapsed;
-        HudTrack.Visibility = h.Level != null ? Visibility.Visible : Visibility.Collapsed;
+        HudIcon.Code = h.Icon; HudIcon.Foreground = h.Accent ?? Res(h.Dim ? "Muted" : "Ink");
+        HudText.Text = h.Text; HudText.IsVisible = h.Level == null;
+        HudTrack.IsVisible = h.Level != null;
         HudFill.Background = Res(h.Dim ? "Faint" : "Ink");
         HudValue.Text = h.Value; HudValue.Foreground = Res(h.Dim ? "Muted" : "Ink");
-        HudValue.Visibility = h.Value == "" ? Visibility.Collapsed : Visibility.Visible;
+        HudValue.IsVisible = !(h.Value == "");
         if (h.Level is { } level) Slide(HudFill, level * HudTrack.Width);
     }
 
     /// <summary>Anzeige in der eingeklappten Notch. Gibt die nötige Breite zurück.</summary>
     double LayoutHud(Hud h)
     {
-        LiveIcon.Text = h.Icon; LiveIcon.Foreground = h.Accent ?? Res(h.Dim ? "Muted" : "Ink"); LiveIcon.Visibility = Visibility.Visible;
-        LiveTime.Text = h.Value; LiveTime.Foreground = Res(h.Dim ? "Muted" : "Ink"); LiveTime.Visibility = Visibility.Visible;
+        LiveIcon.Code = h.Icon; LiveIcon.Foreground = h.Accent ?? Res(h.Dim ? "Muted" : "Ink"); LiveIcon.IsVisible = true;
+        LiveTime.Text = h.Value; LiveTime.Foreground = Res(h.Dim ? "Muted" : "Ink"); LiveTime.IsVisible = true;
         if (h.Level is { } level)
         {
-            LiveBar.Visibility = Visibility.Visible;
+            LiveBar.IsVisible = true;
             LiveBarFill.Background = Res(h.Dim ? "Faint" : "Ink");
             Slide(LiveBarFill, level * HudBar);
             return 42 + HudBar + 50;
         }
-        LiveText.Text = h.Text; LiveText.Visibility = Visibility.Visible;
+        LiveText.Text = h.Text; LiveText.IsVisible = true;
         LiveTime.Measure(new(double.PositiveInfinity, LiveHeight));
         var right = h.Value == "" ? 18 : LiveTime.DesiredSize.Width + 18;
         LiveText.Margin = new(42, 0, right, 1);
@@ -79,27 +74,13 @@ public partial class NotchWindow
         return Math.Clamp(Math.Ceiling(LiveText.DesiredSize.Width) + 2, 120, 460);
     }
 
-    void Slide(FrameworkElement fill, double to)
+    void Slide(Control fill, double to)
     {
         var from = double.IsNaN(fill.Width) ? 0 : fill.Width;
-        fill.Width = to;
-        if (!IsVisible || !SystemParameters.ClientAreaAnimation) return;
-        fill.BeginAnimation(WidthProperty, new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(110)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+        Anim.Run(this, fill, "width", from, to, 110, v => fill.Width = Math.Max(0, v));
     }
 
     // ---------- Beobachten ----------
-
-    void WatchSystem()
-    {
-        _brightnessWatch = Native.WatchBrightness(_hwnd);
-        UpdateVolumeKeys();
-    }
-
-    void UnwatchSystem()
-    {
-        if (_brightnessWatch != IntPtr.Zero) Native.UnregisterPowerSettingNotification(_brightnessWatch);
-        SetVolumeKeys(false);
-    }
 
     /// <summary>Alle 50 ms. Der erste Durchgang merkt sich nur den Stand.</summary>
     void SampleSystem()
@@ -109,7 +90,7 @@ public partial class NotchWindow
         if (change == Volume.Change.Device) { UpdateVolumeKeys(); ShowHud(new((Volume.Device.Contains("Lautsprecher") || Volume.Device.Contains("Speaker")) ? "\uE7F5" : "\uE7F6", Volume.Device, Percent(Volume.Percent))); }
         else if (change == Volume.Change.Level) ShowVolume();
 
-        var caps = Native.CapsLock;
+        var caps = System_.CapsLock;
         if (_caps is { } was && was != caps) ShowHud(new(caps ? "\uE72E" : "\uE785", T("Feststelltaste"), caps ? T("Ein") : T("Aus"), Dim: !caps));
         _caps = caps;
         if (_ticks % 10 == 0) SamplePower();
@@ -117,9 +98,9 @@ public partial class NotchWindow
 
     void SamplePower()
     {
-        var p = Forms.SystemInformation.PowerStatus;
-        if (p.BatteryChargeStatus.HasFlag(Forms.BatteryChargeStatus.NoSystemBattery) || p.BatteryLifePercent > 1 || p.PowerLineStatus == Forms.PowerLineStatus.Unknown) return;
-        var (plugged, charge) = (p.PowerLineStatus == Forms.PowerLineStatus.Online, (int)Math.Round(p.BatteryLifePercent * 100));
+        var p = System_.Power;
+        if (!p.Battery) return;
+        var (plugged, charge) = (p.Plugged, (int)Math.Round(p.Level * 100));
         if (_plugged is { } was)
         {
             if (was != plugged) _powerChanged = Environment.TickCount64;
@@ -145,7 +126,7 @@ public partial class NotchWindow
         if (_brightness == percent) return;
         _brightness = percent;
         // Beim Ein- und Ausstecken wechselt Windows die Helligkeit selbst, dann zählt die Meldung zum Akku.
-        if (first || Environment.TickCount64 - _powerChanged < 2500 || Forms.SystemInformation.PowerStatus.PowerLineStatus == Forms.PowerLineStatus.Online != (_plugged ?? true)) return;
+        if (first || Environment.TickCount64 - _powerChanged < 2500 || System_.Power is { Battery: true } p && p.Plugged != (_plugged ?? true)) return;
         ShowHud(new("\uE706", T("Helligkeit"), percent.ToString(), percent / 100.0));
     }
 
@@ -168,20 +149,8 @@ public partial class NotchWindow
         ShowVolume();
     }
 
-    /// <summary>
-    /// Fängt die Lautstärketasten ab, damit Windows nicht zusätzlich seine eigene Anzeige einblendet.
-    /// Im Vollbild ist die Notch weg, dann gehören die Tasten wieder Windows.
-    /// </summary>
-    internal void UpdateVolumeKeys() => SetVolumeKeys(_settings.ShowHuds && !_hidden && Volume.Available);
-
-    void SetVolumeKeys(bool on)
-    {
-        if (_hwnd == IntPtr.Zero || on == _volumeKeys) return;
-        _volumeKeys = on;
-        foreach (var (id, key, mod) in new[] { (HotkeyMute, 0xADu, Native.MOD_NOREPEAT), (HotkeyDown, 0xAEu, 0u), (HotkeyUp, 0xAFu, 0u) })
-            if (!on) Native.UnregisterHotKey(_hwnd, id);
-            else if (!Native.RegisterHotKey(_hwnd, id, mod, key)) Log.Write("Eine Lautstärketaste ist bereits belegt", new InvalidOperationException());
-    }
+    /// <summary>Im Vollbild ist die Notch weg, dann gehören die Tasten wieder dem System.</summary>
+    internal void UpdateVolumeKeys() { if (_shown) System_.GrabVolumeKeys(_settings.ShowHuds && !_hidden && Volume.Available); }
 
     void RefreshVolumeTile() { if (_faces.TryGetValue("volume", out var update)) update(); }
 }

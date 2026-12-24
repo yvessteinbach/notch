@@ -88,6 +88,7 @@ public abstract partial class AgentChat
             StandardInputEncoding = utf8, StandardOutputEncoding = utf8, StandardErrorEncoding = utf8
         };
         foreach (var a in arguments) info.ArgumentList.Add(a);
+        info.Environment["PATH"] = string.Join(Path.PathSeparator, SearchPath);
         Prepare(info);
         return info;
     }

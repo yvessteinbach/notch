@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 
 namespace Notch;
 
@@ -66,20 +66,29 @@ internal static class Native
     public static bool CapsLock => (GetKeyState(0x14) & 1) != 0;
     public static bool LeftButtonDown => GetAsyncKeyState(1) < 0;
 
-    /// <summary>Fenster nimmt nie den Fokus und erscheint nicht in Alt+Tab.</summary>
-    public static void MakeOverlay(IntPtr h)
-    {
-        const long NOACTIVATE = 0x08000000, TOOLWINDOW = 0x80;
-        SetWindowLongPtr(h, -20, (IntPtr)(GetWindowLongPtr(h, -20).ToInt64() | NOACTIVATE | TOOLWINDOW));
-    }
+    public const uint NOACTIVATE = 0x08000000, TOOLWINDOW = 0x80;
 
     /// <summary>Zum Tippen darf die Notch den Fokus ausnahmsweise nehmen.</summary>
     public static void AllowFocus(IntPtr h, bool on)
     {
-        const long NOACTIVATE = 0x08000000;
         var style = GetWindowLongPtr(h, -20).ToInt64();
         SetWindowLongPtr(h, -20, (IntPtr)(on ? style & ~NOACTIVATE : style | NOACTIVATE));
     }
+
+    [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int l, int t, int r, int b);
+    [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr region, bool redraw);
+    /// <summary>Beschneidet das Fenster. Ausserhalb gehen Klicks an das, was darunter liegt. Die Region gehört danach Windows.</summary>
+    public static void SetRegion(IntPtr h, int l, int t, int r, int b) => SetWindowRgn(h, CreateRectRgn(l, t, r, b), true);
+
+    [StructLayout(LayoutKind.Sequential)] struct SYSTEM_POWER_STATUS { public byte Line, Flag, Percent, Saver; public int Left, Full; }
+    [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS s);
+    /// <summary>Unbekannter Ladestand wird als 255 gemeldet, die Restzeit bis dahin als -1.</summary>
+    public static Power PowerStatus() => !GetSystemPowerStatus(out var s) || (s.Flag & 128) != 0 || s.Percent > 100 || s.Line > 1 ? new(false, 1, true, false, default)
+        : new(true, s.Percent / 100.0, s.Line == 1, s.Saver == 1, TimeSpan.FromSeconds(Math.Max(0, s.Left)));
+
+    [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action, uint p, out bool value, uint flags);
+    public static bool Animations => !SystemParametersInfo(0x1042, 0, out var on, 0) || on;
+    [DllImport("user32.dll")] public static extern bool MessageBeep(uint type);
 
     /// <summary>Der Kernelanteil enthält die Leerlaufzeit bereits.</summary>
     public static (ulong Idle, ulong Total) CpuTimes() => GetSystemTimes(out var i, out var k, out var u) ? (i, k + u) : default;
@@ -130,7 +139,7 @@ internal static class Native
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
     static extern void SHCreateItemFromParsingName(string path, IntPtr ctx, [In] ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
 
-    public static BitmapSource? Thumbnail(string path, int px)
+    public static Bitmap? Thumbnail(string path, int px)
     {
         IntPtr hbm = IntPtr.Zero;
         try
@@ -148,9 +157,8 @@ internal static class Native
             if (lines == 0) return null;
             var hasAlpha = false;
             for (var i = 3; i < data.Length && !hasAlpha; i += 4) hasAlpha = data[i] != 0;
-            var src = BitmapSource.Create(b.Width, b.Height, 96, 96, hasAlpha ? PixelFormats.Pbgra32 : PixelFormats.Bgr32, null, data, b.Width * 4);
-            src.Freeze();
-            return src;
+            if (!hasAlpha) for (var i = 3; i < data.Length; i += 4) data[i] = 255;
+            return Pixels.Make(data, new(b.Width, b.Height), hasAlpha ? AlphaFormat.Premul : AlphaFormat.Opaque);
         }
         catch (Exception e) when (e is COMException or IOException or ArgumentException or UnauthorizedAccessException) { return null; }
         finally { if (hbm != IntPtr.Zero) DeleteObject(hbm); }

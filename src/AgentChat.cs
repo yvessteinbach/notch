@@ -47,6 +47,7 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
     public string Folder => Directory.Exists(SavedFolder) ? SavedFolder! : Home;
 
     protected abstract string? FindCli();
+    public bool Installed => FindCli() != null;
     protected abstract string Missing { get; }
     protected abstract IEnumerable<string> Arguments();
     protected abstract IEnumerable<string> ResumeArguments(string session);
@@ -56,10 +57,10 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
     /// <summary>Verarbeitet eine Zeile der CLI.</summary>
     internal abstract void Handle(string line);
 
-    protected static string? InPath(params string[] files) =>
-        (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)
-            .Prepend(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm")).Prepend(Path.Combine(Home, ".local", "bin"))
-            .SelectMany(d => files.Select(f => Path.Combine(d.Trim('"'), f))).FirstOrDefault(File.Exists);
+    /// <summary>Alle Ordner, in denen die CLIs liegen können. Als App gestartet kennt die Notch oft nur einen Teil des PATH.</summary>
+    static IEnumerable<string> SearchPath => (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+        .Select(d => d.Trim('"')).Prepend(Path.Combine(Home, ".local", "bin")).Concat(Platform.Current.CliFolders).Distinct();
+    protected static string? InPath(string name) => SearchPath.SelectMany(d => Platform.Current.CliNames(name).Select(f => Path.Combine(d, f))).FirstOrDefault(File.Exists);
 
     /// <summary>Ein Gespräch gehört in der CLI zu seinem Ordner, darum beginnt ein neues.</summary>
     public void MoveTo(string folder) { SavedFolder = folder; Reset(); }
@@ -185,19 +186,7 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
         if (FindCli() is not { } cli) { Note(Missing); return false; }
         string[] resume = SessionId != null && Messages.Count > 0 ? ResumeArguments(SessionId).ToArray() : [];
         Dispose();
-        try
-        {
-            var wt = new ProcessStartInfo("wt.exe") { UseShellExecute = true };
-            foreach (var a in new[] { "-d", Folder, cli }.Concat(resume)) wt.ArgumentList.Add(a);
-            Process.Start(wt);
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            // Kein Windows Terminal: direkt in einem Konsolenfenster.
-            var direct = new ProcessStartInfo(cli) { UseShellExecute = true, WorkingDirectory = Folder };
-            foreach (var a in resume) direct.ArgumentList.Add(a);
-            Process.Start(direct);
-        }
+        Platform.Current.OpenTerminal(Folder, cli, resume);
         Reset();
         return true;
     }

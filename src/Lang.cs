@@ -1,9 +1,9 @@
 global using static Notch.Texts;
 
 using System.Globalization;
-using System.Windows.Data;
-using System.Windows.Markup;
-using Binding = System.Windows.Data.Binding;
+using Avalonia.Data;
+using Avalonia.Data.Converters;
+using Avalonia.Markup.Xaml;
 
 namespace Notch;
 
@@ -23,7 +23,7 @@ internal sealed partial class Lang : Observable
     public string Current => Code;
 
     public static string Code => _now.Code;
-    /// <summary>Für Datum und Wochentage. Wer Windows schon in dieser Sprache nutzt, behält sein Land.</summary>
+    /// <summary>Für Datum und Wochentage. Wer sein System schon in dieser Sprache nutzt, behält sein Land.</summary>
     public static CultureInfo Culture { get; private set; } = CultureInfo.GetCultureInfo("de-CH");
     public static IEnumerable<(string Code, string Name)> All => Known.Select(k => (k.Code, k.Name));
     public static event Action? Changed;
@@ -31,7 +31,7 @@ internal sealed partial class Lang : Observable
     /// <summary>Texte ohne Übersetzung, für den Selbsttest.</summary>
     internal static readonly HashSet<string> Missing = [];
 
-    /// <summary>Wechselt die Sprache. Ohne gültige Kennung gilt die Sprache von Windows, sonst Englisch.</summary>
+    /// <summary>Wechselt die Sprache. Ohne gültige Kennung gilt die Sprache des Systems, sonst Englisch.</summary>
     public static void Use(string? code)
     {
         _now = Find(code) ?? Find(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) ?? Find("en")!;
@@ -65,17 +65,16 @@ internal static class Texts
 }
 
 /// <summary>Übersetzter Text im XAML: Text="{l:Tr 'Hallo'}". Wechselt sofort mit der Sprache.</summary>
-[MarkupExtensionReturnType(typeof(object))]
 public sealed class TrExtension(string text) : MarkupExtension
 {
     static readonly Converter Translate = new();
 
     public override object ProvideValue(IServiceProvider services) =>
-        new Binding(nameof(Lang.Current)) { Source = Lang.Live, Mode = BindingMode.OneWay, Converter = Translate, ConverterParameter = text }.ProvideValue(services);
+        new Binding(nameof(Lang.Current)) { Source = Lang.Live, Mode = BindingMode.OneWay, Converter = Translate, ConverterParameter = text };
 
     sealed class Converter : IValueConverter
     {
-        public object Convert(object value, Type target, object parameter, CultureInfo culture) => T((string)parameter);
-        public object ConvertBack(object value, Type target, object parameter, CultureInfo culture) => throw new NotSupportedException();
+        public object? Convert(object? value, Type target, object? parameter, CultureInfo culture) => T((string)parameter!);
+        public object? ConvertBack(object? value, Type target, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 }

@@ -1,18 +1,15 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using Forms = System.Windows.Forms;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using Image = System.Windows.Controls.Image;
-using Orientation = System.Windows.Controls.Orientation;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Layout;
 
 namespace Notch;
 
 /// <summary>Inhalt der Widgets. Je grösser die Kachel, desto mehr steht drin.</summary>
-public partial class NotchWindow
+internal sealed partial class NotchWindow
 {
     /// <summary>Inhalt für w x h Kacheln. Was sich laufend ändert, trägt sich in <paramref name="faces"/> ein.</summary>
-    FrameworkElement Face(string id, Dictionary<string, Action> faces, int w, int h)
+    Control Face(string id, Dictionary<string, Action> faces, int w, int h)
     {
         var face = id switch
         {
@@ -29,7 +26,7 @@ public partial class NotchWindow
     }
 
     /// <summary>Logo, Status und Limits. Klein zeigt der Ring das 5-Stunden-Fenster, ab zwei Kacheln stehen beide Balken da.</summary>
-    FrameworkElement AgentFace(string id, Dictionary<string, Action> faces, int w, int h)
+    Control AgentFace(string id, Dictionary<string, Action> faces, int w, int h)
     {
         var small = w == 1 && h == 1;
         var chat = Chats.First(c => c.Id == id);
@@ -49,14 +46,14 @@ public partial class NotchWindow
         {
             var (text, color) = StatusOf(chat, w == 1);
             state.Text = text;
-            dot.Visibility = color != null ? Visibility.Visible : Visibility.Collapsed;
+            dot.IsVisible = color != null;
             dot.Background = color;
             // Ist die Woche fast aufgebraucht, zählt sie mehr als die nächsten Stunden.
             var tight = chat.Limits is { Week: { Now: >= 0.9 } wk } && wk.Now > (chat.Limits.Session?.Now ?? 0) ? chat.Limits.Week : chat.Limits?.Session ?? chat.Limits?.Week;
             ring.Value = tight?.Now ?? 0;
             ring.Fill = LimitColor(ring.Value, id == "claude" ? Clay : Res("Ink"));
             session(chat.Limits?.Session); week(chat.Limits?.Week);
-            if (faces == _faces && _tiles.TryGetValue(id, out var tile)) tile.ToolTip = AgentTip(chat, text);
+            if (faces == _faces && _tiles.TryGetValue(id, out var tile)) ToolTip.SetTip(tile, AgentTip(chat, text));
         };
         if (small) return logo;
         var bars = Column(sessionRow, weekRow);
@@ -80,7 +77,7 @@ public partial class NotchWindow
     }
 
     /// <summary>Was gerade zählt, das Dringendste zuerst. Ohne Farbe gibt es keinen Punkt.</summary>
-    (string Text, Brush? Dot) StatusOf(AgentChat chat, bool brief)
+    (string Text, IBrush? Dot) StatusOf(AgentChat chat, bool brief)
     {
         int waiting = chat.Runs.Count(r => r.State == RunState.Waiting), busy = chat.Runs.Count(r => r.State == RunState.Busy);
         if (waiting > 0) return (waiting == 1 ? T("Wartet") : T("{0} warten", waiting), Res("Amber"));
@@ -104,9 +101,9 @@ public partial class NotchWindow
     static string? ResetText(Limit l, bool exact = false) => l.Resets is not { } at || at < DateTimeOffset.Now ? null
         : at.LocalDateTime.Date == DateTime.Today ? T("bis {0}", at.LocalDateTime.ToString("HH:mm")) : T("bis {0}", at.LocalDateTime.ToString(exact ? "dddd HH:mm" : "ddd", Lang.Culture));
 
-    Brush LimitColor(double used, Brush normal) => used >= 0.9 ? Red : used >= 0.75 ? Res("Amber") : normal;
+    IBrush LimitColor(double used, IBrush normal) => used >= 0.9 ? Red : used >= 0.75 ? Res("Amber") : normal;
 
-    (FrameworkElement Row, Action<Limit?> Set) LimitBar(string label, bool wide)
+    (Control Row, Action<Limit?> Set) LimitBar(string label, bool wide)
     {
         var (row, set, name, value, fill) = BarParts(label, wide ? 2 : 1, 1);
         return (row, limit =>
@@ -118,12 +115,12 @@ public partial class NotchWindow
         });
     }
 
-    FrameworkElement DateFace(Dictionary<string, Action> faces, int w, int h)
+    Control DateFace(Dictionary<string, Action> faces, int w, int h)
     {
         var small = w == 1 && h == 1;
-        var day = Text(small ? 11 : 12, FontWeights.SemiBold, "Amber");
-        var number = Text(small ? 26 : h == 1 ? 36 : 44, FontWeights.SemiBold, "Ink");
-        number.FontFamily = (System.Windows.Media.FontFamily)FindResource("Display");
+        var day = Text(small ? 11 : 12, FontWeight.SemiBold, "Amber");
+        var number = Text(small ? 26 : h == 1 ? 36 : 44, FontWeight.SemiBold, "Ink");
+        number[!TextBlock.FontFamilyProperty] = this.GetResourceObservable("Display").ToBinding();
         number.Margin = new(0, small ? -4 : -6, 0, 0);
         var month = Sub();
 
@@ -189,7 +186,7 @@ public partial class NotchWindow
 
         void Put(string s, int row, int col, string brush, bool on = false)
         {
-            var t = Text(9.5, on ? FontWeights.Bold : FontWeights.Normal, brush);
+            var t = Text(9.5, on ? FontWeight.Bold : FontWeight.Normal, brush);
             t.Text = s;
             if (on) t.Foreground = Solid(0x1A, 0x12, 0x00);
             Grid.SetRow(t, row); Grid.SetColumn(t, col);
@@ -197,13 +194,13 @@ public partial class NotchWindow
         }
     }
 
-    FrameworkElement FocusFace(Dictionary<string, Action> faces, int w, int h)
+    Control FocusFace(Dictionary<string, Action> faces, int w, int h)
     {
         var ring = NewRing(w, h);
         // Neben dem Ring ist Platz für die grosse Zeit, sonst steht sie darin.
         var beside = w > 1 && h == 1;
-        var time = beside ? Caption("", 19) : Text(w > 1 ? 25 : 11.5, FontWeights.SemiBold, "Ink");
-        System.Windows.Documents.Typography.SetNumeralAlignment(time, FontNumeralAlignment.Tabular);
+        var time = beside ? Caption("", 19) : Text(w > 1 ? 25 : 11.5, FontWeight.SemiBold, "Ink");
+        time.FontFeatures = Tabular;
         var icon = Glyph("", 13, "Ink");
         var title = Caption(T("Fokus"), w > 1 ? 15 : 13);
         var state = Sub();
@@ -213,7 +210,7 @@ public partial class NotchWindow
             time.Foreground = Res(Timer.Running ? "Amber" : Timer.Active ? "Muted" : "Ink");
             ring.Value = Timer.Active ? Timer.Left / Timer.Total : 0;
             ring.Fill = Res(Timer.Running ? "Amber" : "Muted");
-            icon.Text = Timer.Running ? "\uE769" : "\uE768";
+            icon.Code = Timer.Running ? "\uE769" : "\uE768";
             state.Text = Timer.Running ? T("bis {0}", (DateTime.Now + Timer.Left).ToString("HH:mm")) : Timer.Active ? T("Pause|Zustand") : T("Bereit");
         };
         if (beside) return Beside(Layer(ring, icon), time, state);
@@ -222,19 +219,19 @@ public partial class NotchWindow
         return w == 2 ? dial : Beside(dial, title, state);
     }
 
-    FrameworkElement VolumeFace(Dictionary<string, Action> faces, int w, int h)
+    Control VolumeFace(Dictionary<string, Action> faces, int w, int h)
     {
         var ring = NewRing(w, h);
         var big = w > 1 && h > 1;
         var icon = Glyph("", big ? 26 : 16, "Ink");
         var percent = Caption("", w > 1 ? 19 : 13);
-        System.Windows.Documents.Typography.SetNumeralAlignment(percent, FontNumeralAlignment.Tabular);
+        percent.FontFeatures = Tabular;
         var device = Sub();
         faces["volume"] = () =>
         {
             ring.Value = Volume.Percent / 100.0;
             ring.Fill = Res(Volume.Muted ? "Faint" : "Ink");
-            icon.Text = VolumeGlyph(Volume.Percent, Volume.Muted);
+            icon.Code = VolumeGlyph(Volume.Percent, Volume.Muted);
             icon.Foreground = Res(Volume.Muted ? "Muted" : "Ink");
             percent.Text = Volume.Muted ? T("Stumm") : Percent(Volume.Percent);
             device.Text = Volume.Available ? Volume.Device : T("Kein Gerät");
@@ -244,26 +241,28 @@ public partial class NotchWindow
         return w == 2 && big ? dial : Beside(dial, percent, device);
     }
 
-    FrameworkElement BatteryFace(Dictionary<string, Action> faces, int w, int h)
+    Control BatteryFace(Dictionary<string, Action> faces, int w, int h)
     {
         var ring = NewRing(w, h);
         var big = w > 1 && h > 1;
-        var percent = Text(big ? 30 : 14, FontWeights.SemiBold, "Ink");
+        var percent = Text(big ? 30 : 14, FontWeight.SemiBold, "Ink");
         var bolt = Glyph("", big ? 14 : 9, "Muted");
         var title = Caption(T("Akku"), big ? 15 : 13);
         var state = Sub();
         faces["battery"] = () =>
         {
-            var p = Forms.SystemInformation.PowerStatus;
-            var none = p.BatteryChargeStatus.HasFlag(Forms.BatteryChargeStatus.NoSystemBattery);
-            var plugged = p.PowerLineStatus == Forms.PowerLineStatus.Online;
-            ring.Value = none ? 1 : p.BatteryLifePercent;
-            ring.Fill = plugged ? Green : p.BatteryLifePercent <= 0.2 ? Red : Res("Ink");
-            percent.Text = none ? T("Netz") : Math.Round(p.BatteryLifePercent * 100).ToString();
-            bolt.Text = plugged ? "\uE945" : "";
-            bolt.Visibility = plugged && !none ? Visibility.Visible : Visibility.Collapsed;
-            // Windows kennt die Restzeit erst nach einer Weile, bis dahin -1.
-            var left = TimeSpan.FromSeconds(Math.Max(0, p.BatteryLifeRemaining));
+            var p = System_.Power;
+            // Ein Gerät ohne Akku hängt immer am Netz.
+            if (!p.Battery) p = new(false, 1, true, false, TimeSpan.Zero);
+            var none = !p.Battery;
+            var plugged = p.Plugged;
+            ring.Value = none ? 1 : p.Level;
+            ring.Fill = plugged ? Green : p.Level <= 0.2 ? Red : Res("Ink");
+            percent.Text = none ? T("Netz") : Math.Round(p.Level * 100).ToString();
+            bolt.Code = plugged ? "\uE945" : "";
+            bolt.IsVisible = plugged && !none;
+            // Die Restzeit steht erst nach einer Weile fest, bis dahin ist sie null.
+            var left = p.Left;
             state.Text = plugged ? T("Am Netz") : left > TimeSpan.Zero ? T("noch {0} h", $"{(int)left.TotalHours}:{left.Minutes:00}") : w == 1 ? T("Akku") : T("Im Akkubetrieb");
         };
         var dial = Layer(ring, Column(percent, bolt));
@@ -271,7 +270,7 @@ public partial class NotchWindow
         return w == 2 && h == 2 ? dial : Beside(dial, title, state);
     }
 
-    FrameworkElement SystemFace(Dictionary<string, Action> faces, int w, int h)
+    Control SystemFace(Dictionary<string, Action> faces, int w, int h)
     {
         var (cpuRow, cpu) = Bar("CPU", w, h);
         var (ramRow, ram) = Bar("RAM", w, h);
@@ -281,22 +280,25 @@ public partial class NotchWindow
         return new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new(side, 0, side, 0), Children = { cpuRow, ramRow } };
     }
 
-    FrameworkElement AppFace(string id, int w, int h)
+    Control AppFace(string id, int w, int h)
     {
         var size = w > 1 && h > 1 ? 64 : 40;
         var icon = new Image { Width = size, Height = size };
-        RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
+        RenderOptions.SetBitmapInterpolationMode(icon, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
+        // Solange oder falls die App kein Bild hat, steht ein neutrales Symbol da.
+        var none = Glyph("\uE74C", size * 0.6, "Muted");
+        var picture = Layer(none, icon);
         if (Notch.Widgets.AppOf(id) is { } app) _ = Load(app);
-        if (w == 1 && h == 1) return icon;
+        if (w == 1 && h == 1) return picture;
         var name = Caption(Notch.Widgets.NameOf(id));
         name.TextWrapping = TextWrapping.Wrap;
         name.MaxHeight = 36;
-        if (h == 1) return Beside(icon, name);
+        if (h == 1) return Beside(picture, name);
         if (w == 1) { name.FontSize = 10.5; name.TextWrapping = TextWrapping.NoWrap; }
-        var all = Column(icon, Centered(name, 10));
+        var all = Column(picture, Centered(name, 10));
         name.Margin = new(w == 1 ? 2 : 10, 10, w == 1 ? 2 : 10, 0);
         return all;
-        async Task Load(AppEntry a) => icon.Source = await a.IconAsync();
+        async Task Load(AppEntry a) { icon.Source = await a.IconAsync(); none.IsVisible = icon.Source == null; }
     }
 
     // ---------- Bausteine ----------
@@ -309,14 +311,14 @@ public partial class NotchWindow
 
     TextBlock Caption(string text, double size = 13)
     {
-        var t = Text(size, FontWeights.SemiBold, "Ink");
+        var t = Text(size, FontWeight.SemiBold, "Ink");
         t.Text = text; t.HorizontalAlignment = HorizontalAlignment.Left; t.TextTrimming = TextTrimming.CharacterEllipsis;
         return t;
     }
 
     TextBlock Sub()
     {
-        var t = Text(11, FontWeights.Normal, "Muted");
+        var t = Text(11, FontWeight.Normal, "Muted");
         t.HorizontalAlignment = HorizontalAlignment.Left; t.TextTrimming = TextTrimming.CharacterEllipsis;
         return t;
     }
@@ -327,14 +329,14 @@ public partial class NotchWindow
         return t;
     }
 
-    static Grid Layer(params UIElement[] parts)
+    static Grid Layer(params Control[] parts)
     {
         var g = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         foreach (var p in parts) g.Children.Add(p);
         return g;
     }
 
-    static StackPanel Column(params UIElement[] parts)
+    static StackPanel Column(params Control[] parts)
     {
         var s = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         foreach (var p in parts) s.Children.Add(p);
@@ -342,7 +344,7 @@ public partial class NotchWindow
     }
 
     /// <summary>Bild links, Text rechts daneben. Der Text kürzt sich am Rand.</summary>
-    static Grid Beside(FrameworkElement picture, params UIElement[] lines)
+    static Grid Beside(Control picture, params Control[] lines)
     {
         var text = Column(lines);
         text.Margin = new(10, 0, 0, 0);
@@ -350,14 +352,14 @@ public partial class NotchWindow
         return new Grid { Margin = new(12, 0, 10, 0), ColumnDefinitions = { new() { Width = GridLength.Auto }, new() }, Children = { picture, text } };
     }
 
-    (FrameworkElement Row, Action<double> Set) Bar(string label, int w, int h) { var b = BarParts(label, w, h); return (b.Row, b.Set); }
+    (Control Row, Action<double> Set) Bar(string label, int w, int h) { var b = BarParts(label, w, h); return (b.Row, b.Set); }
 
-    (FrameworkElement Row, Action<double> Set, TextBlock Name, TextBlock Value, Border Fill) BarParts(string label, int w, int h)
+    (Control Row, Action<double> Set, TextBlock Name, TextBlock Value, Border Fill) BarParts(string label, int w, int h)
     {
         var tall = h > 1;
         double text = tall ? 12 : w > 1 ? 11 : 10, height = tall ? 5 : w > 1 ? 4 : 3;
-        var name = Text(text, FontWeights.Normal, "Muted"); name.Text = label; name.HorizontalAlignment = HorizontalAlignment.Left;
-        var value = Text(tall ? 22 : text, FontWeights.SemiBold, "Ink"); value.HorizontalAlignment = HorizontalAlignment.Right;
+        var name = Text(text, FontWeight.Normal, "Muted"); name.Text = label; name.HorizontalAlignment = HorizontalAlignment.Left;
+        var value = Text(tall ? 22 : text, FontWeight.SemiBold, "Ink"); value.HorizontalAlignment = HorizontalAlignment.Right;
         if (tall && w == 1) { name.VerticalAlignment = VerticalAlignment.Top; value.HorizontalAlignment = HorizontalAlignment.Left; value.Margin = new(0, 13, 0, 0); }
         else if (tall) { name.VerticalAlignment = VerticalAlignment.Bottom; name.Margin = new(0, 0, 0, 4); }
         var radius = new CornerRadius(height / 2);

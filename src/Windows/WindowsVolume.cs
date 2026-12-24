@@ -2,8 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace Notch;
 
-/// <summary>Lautstärke des Standard-Lautsprechers. Folgt, wenn Windows auf ein anderes Gerät wechselt.</summary>
-internal sealed class Volume
+/// <summary>Lautstärke über die Core-Audio-Schnittstelle von Windows.</summary>
+internal sealed class WindowsVolume : Volume
 {
     [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IAudioEndpointVolume
@@ -24,19 +24,14 @@ internal sealed class Volume
     }
     [DllImport("ole32.dll")] static extern int PropVariantClear(ref AudioMeter.PropVariant v);
 
-    public enum Change { None, Level, Device }
-
     IAudioEndpointVolume? _control;
     string _id = "";
     DateTime _nextLookup;
 
-    public bool Available => _control != null;
-    public int Percent { get; private set; }
-    public bool Muted { get; private set; }
-    public string Device { get; private set; } = "";
+    public override bool Available => _control != null;
 
     /// <summary>Liest den aktuellen Stand und sagt, was sich seit dem letzten Mal geändert hat.</summary>
-    public Change Sample()
+    public override Change Sample()
     {
         try
         {
@@ -89,22 +84,13 @@ internal sealed class Volume
         }
     }
 
-    internal static string Friendly(string kind, string name)
-    {
-        var builtIn = new[] { "Realtek", "High Definition", "Smart Sound", "Conexant", "Cirrus" }.Any(x => name.Contains(x, StringComparison.OrdinalIgnoreCase));
-        return name != "" && !builtIn ? name : kind != "" ? kind : T("Lautsprecher");
-    }
-
-    /// <summary>Wie die Tasten von Windows: in Zweierschritten, lauter hebt die Stummschaltung auf.</summary>
-    internal static int Next(int percent, int direction) => Math.Clamp((direction > 0 ? percent / 2 + 1 : (percent + 1) / 2 - 1) * 2, 0, 100);
-
-    public void Step(int direction)
+    public override void Step(int direction)
     {
         var context = Guid.Empty;
         Use(c => { c.SetMasterVolumeLevelScalar(Next(Percent, direction) / 100f, ref context); if (direction > 0 && Muted) c.SetMute(false, ref context); });
     }
 
-    public void ToggleMute()
+    public override void ToggleMute()
     {
         var context = Guid.Empty;
         Use(c => c.SetMute(!Muted, ref context));

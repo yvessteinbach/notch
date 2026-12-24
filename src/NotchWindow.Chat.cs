@@ -1,24 +1,21 @@
 using System.Collections.Specialized;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using KeyEventArgs = System.Windows.Input.KeyEventArgs;
-using RichTextBox = System.Windows.Controls.RichTextBox;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 
 namespace Notch;
 
 /// <summary>Das Popup für Claude und ChatGPT und der Tastaturfokus, den es braucht.</summary>
-public partial class NotchWindow
+internal sealed partial class NotchWindow
 {
     internal AgentChat[] Chats = [];
     /// <summary>Das Gespräch, das die Chat-Seite gerade zeigt. Die anderen laufen im Hintergrund weiter.</summary>
     internal AgentChat Chat = null!;
-    bool _typing, _dialog, _picking;
-    IntPtr _before;
+    bool _typing, _dialog, _picking, _giveBack = true;
 
     void InitChat()
     {
@@ -61,15 +58,15 @@ public partial class NotchWindow
     void ShowChat(AgentChat next)
     {
         if (next == Chat) return;
-        Chat.Draft = ChatInput.Text;
+        Chat.Draft = ChatInput.Text ?? "";
         Chat = next;
         DrawLogo(ChatLogo, 34, Chat.Id);
         ChatList.Children.Clear();
         foreach (var m in Chat.Messages) ChatList.Children.Add(Bubble(m));
         ChatInput.Text = Chat.Draft;
-        ChatInput.CaretIndex = ChatInput.Text.Length;
+        ChatInput.CaretIndex = Chat.Draft.Length;
         RefreshChat();
-        Dispatcher.InvokeAsync(ChatScroll.ScrollToEnd, DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(ChatScroll.ScrollToEnd, DispatcherPriority.Loaded);
     }
 
     internal void OpenChat(string id) { ShowChat(Chats.First(c => c.Id == id)); Select(PageChat); }
@@ -100,17 +97,10 @@ public partial class NotchWindow
             _ = FillPicker();
         }
         _picking = picking;
-        if (_hwnd == IntPtr.Zero) return;
-        if (on != _typing)
-        {
-            _typing = on;
-            if (on) _before = Native.GetForegroundWindow();
-            else if (Native.GetForegroundWindow() == _hwnd && _before != _hwnd) Native.SetForegroundWindow(_before);
-            Native.AllowFocus(_hwnd, on);
-        }
-        if (!on) return;
-        Activate();
-        Dispatcher.InvokeAsync(() => Keyboard.Focus(_tab == PageChat ? ChatInput : Search), DispatcherPriority.Input);
+        if (!_shown) return;
+        if (on || _typing) System_.SetTyping(this, on, _giveBack);
+        (_typing, _giveBack) = (on, true);
+        if (on) Dispatcher.UIThread.Post(() => (_tab == PageChat ? ChatInput : Search).Focus(), DispatcherPriority.Input);
     }
 
     // ---------- Nachrichten ----------
@@ -120,10 +110,10 @@ public partial class NotchWindow
         if (e.Action == NotifyCollectionChangedAction.Reset) ChatList.Children.Clear();
         foreach (ChatMessage m in e.NewItems ?? Array.Empty<ChatMessage>()) ChatList.Children.Add(Bubble(m));
         RefreshChat();
-        Dispatcher.InvokeAsync(ChatScroll.ScrollToEnd, DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(ChatScroll.ScrollToEnd, DispatcherPriority.Loaded);
     }
 
-    FrameworkElement Bubble(ChatMessage m)
+    Control Bubble(ChatMessage m)
     {
         if (m.Role == ChatRole.Note) return new TextBlock { Text = m.Text, Foreground = Res("Muted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12) };
         if (m.Role == ChatRole.User)
@@ -133,12 +123,7 @@ public partial class NotchWindow
                 Child = new TextBlock { Text = m.Text, TextWrapping = TextWrapping.Wrap, LineHeight = 19 }
             };
 
-        var doc = new FlowDocument { PagePadding = new(0), FontFamily = FontFamily, FontSize = 13, LineHeight = 20, TextAlignment = TextAlignment.Left };
-        var box = new RichTextBox(doc)
-        {
-            IsReadOnly = true, IsDocumentEnabled = true, IsUndoEnabled = false, Background = Brushes.Transparent, BorderThickness = new(0), Foreground = Res("Ink"),
-            SelectionBrush = Res("Amber"), Padding = new(0), Margin = new(-5, 0, 0, 14), VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, FocusVisualStyle = null
-        };
+        var box = new StackPanel { Margin = new(0, 0, 0, 14) };
         var queued = false;
         m.PropertyChanged += (_, _) =>
         {
@@ -146,74 +131,74 @@ public partial class NotchWindow
             if (queued || !ChatList.Children.Contains(box)) return;
             // Mehrere Textstücke zusammen zeichnen, damit es bei langen Antworten flüssig bleibt.
             queued = true;
-            Dispatcher.InvokeAsync(() => { queued = false; Draw(); }, DispatcherPriority.Background);
+            Dispatcher.UIThread.Post(() => { queued = false; Draw(); }, DispatcherPriority.Background);
         };
         Draw();
         return box;
 
         void Draw()
         {
-            var atEnd = ChatScroll.VerticalOffset >= ChatScroll.ScrollableHeight - 24;
-            Markdown.Render(doc, m.Text);
-            if (atEnd) Dispatcher.InvokeAsync(ChatScroll.ScrollToEnd, DispatcherPriority.Loaded);
+            var atEnd = ChatScroll.Offset.Y >= ChatScroll.Extent.Height - ChatScroll.Viewport.Height - 24;
+            Markdown.Render(box, m.Text);
+            if (atEnd) Dispatcher.UIThread.Post(ChatScroll.ScrollToEnd, DispatcherPriority.Loaded);
         }
     }
 
     void RefreshChat()
     {
         var any = Chat.Messages.Count > 0;
-        ChatEmpty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
-        ChatScroll.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        ChatEmpty.IsVisible = !any;
+        ChatScroll.IsVisible = any;
         ChatHint.Text = T("Nachricht an {0}", Chat.Name);
         ChatStatus.Text = Chat.Status;
-        ChatStatus.Visibility = Chat.Busy ? Visibility.Visible : Visibility.Collapsed;
-        ChatNew.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        ChatStatus.IsVisible = Chat.Busy;
+        ChatNew.IsVisible = any;
         var folder = Chat.Folder;
-        ChatFolder.Content = T("Ordner: {0}", System.IO.Path.GetFileName(folder.TrimEnd('\\')) is { Length: > 0 } n ? n : folder);
-        ChatFolder.ToolTip = T("{0} arbeitet in {1}. Klicken zum Wechseln.", Chat.Name, folder);
+        ChatFolder.Content = T("Ordner: {0}", Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) is { Length: > 0 } n ? n : folder);
+        ToolTip.SetTip(ChatFolder, T("{0} arbeitet in {1}. Klicken zum Wechseln.", Chat.Name, folder));
         ChatSend.Content = Chat.Busy ? "\uE71A" : "\uE74A";
-        ChatSend.ToolTip = Chat.Busy ? T("Stoppen") : T("Senden");
-        var ready = Chat.Busy || ChatInput.Text.Trim() != "";
+        ToolTip.SetTip(ChatSend, Chat.Busy ? T("Stoppen") : T("Senden"));
+        var ready = Chat.Busy || !string.IsNullOrWhiteSpace(ChatInput.Text);
         ChatSend.IsEnabled = ready;
         ChatSend.Background = !ready ? Res("Hover") : Chat.Id == "claude" ? Clay : Res("Ink");
-        ChatSend.Foreground = ready && Chat.Id != "claude" ? System.Windows.Media.Brushes.Black : Res("Ink");
+        ChatSend.Foreground = ready && Chat.Id != "claude" ? Brushes.Black : Res("Ink");
     }
 
-    void OnChatText(object s, TextChangedEventArgs e)
+    void OnChatText(object? s, TextChangedEventArgs e)
     {
-        ChatHint.Visibility = ChatInput.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+        ChatHint.IsVisible = string.IsNullOrEmpty(ChatInput.Text);
         RefreshChat();
     }
 
-    void OnChatKey(object s, KeyEventArgs e)
+    void OnChatKey(object? s, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { Close_(); e.Handled = true; }
-        else if (e.Key == Key.Enter && Keyboard.Modifiers != ModifierKeys.Shift) { e.Handled = true; if (!Chat.Busy) SendChat(); }
+        else if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift)) { e.Handled = true; if (!Chat.Busy) SendChat(); }
     }
 
-    void OnChatSend(object s, RoutedEventArgs e) { if (Chat.Busy) _ = Chat.StopAsync(); else SendChat(); }
+    void OnChatSend(object? s, RoutedEventArgs e) { if (Chat.Busy) _ = Chat.StopAsync(); else SendChat(); }
 
     void SendChat()
     {
         var text = ChatInput.Text;
-        if (text.Trim() == "") return;
+        if (string.IsNullOrWhiteSpace(text)) return;
         ChatInput.Clear();
         _ = Chat.SendAsync(text);
     }
 
-    void OnChatWheel(object s, MouseWheelEventArgs e) { ChatScroll.ScrollToVerticalOffset(ChatScroll.VerticalOffset - e.Delta / 2.0); e.Handled = true; }
-    void OnChatNew(object s, RoutedEventArgs e) { Chat.Reset(); Keyboard.Focus(ChatInput); }
-    void OnChatTerminal(object s, RoutedEventArgs e) { if (Chat.OpenInTerminal()) { _before = IntPtr.Zero; Close_(); } }
+    void OnChatNew(object? s, RoutedEventArgs e) { Chat.Reset(); ChatInput.Focus(); }
+    void OnChatTerminal(object? s, RoutedEventArgs e) { if (Chat.OpenInTerminal()) { _giveBack = false; Close_(); } }
 
-    void OnChatFolder(object s, RoutedEventArgs e)
+    async void OnChatFolder(object? s, RoutedEventArgs e)
     {
-        var pick = new Microsoft.Win32.OpenFolderDialog { Title = T("In welchem Ordner soll {0} arbeiten?", Chat.Name), InitialDirectory = Chat.Folder };
+        var chat = Chat;
         _dialog = true;
         try
         {
-            if (pick.ShowDialog(this) != true || pick.FolderName == Chat.Folder) return;
-            Chat.MoveTo(pick.FolderName);
+            var picked = await StorageProvider.OpenFolderPickerAsync(new() { Title = T("In welchem Ordner soll {0} arbeiten?", chat.Name), SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(chat.Folder) });
+            if (picked.FirstOrDefault()?.TryGetLocalPath() is { } folder && folder != chat.Folder) chat.MoveTo(folder);
         }
-        finally { _dialog = false; _pressInside = true; Keyboard.Focus(ChatInput); }
+        catch (Exception x) { Log.Write("Ordner wählen", x); }
+        finally { _dialog = false; _pressInside = true; ChatInput.Focus(); }
     }
 }

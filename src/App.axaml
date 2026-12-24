@@ -1,0 +1,163 @@
+<Application x:Class="Notch.App" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="using:Notch"
+             x:ClassModifier="internal" Name="Notch" RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#F5F5F5"/>
+    <SolidColorBrush x:Key="Muted" Color="#9A9A9F"/>
+    <SolidColorBrush x:Key="Faint" Color="#66666B"/>
+    <SolidColorBrush x:Key="Raised" Color="#1B1B1D"/>
+    <SolidColorBrush x:Key="Hover" Color="#2A2A2D"/>
+    <SolidColorBrush x:Key="Amber" Color="#FFB340"/>
+
+    <!-- Runder Icon-Knopf. Der Inhalt ist der Code eines Symbols. -->
+    <ControlTheme x:Key="IconButton" TargetType="Button">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Width" Value="36"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="18">
+            <l:Icon Code="{ReflectionBinding Content, RelativeSource={RelativeSource TemplatedParent}}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#B"><Setter Property="Background" Value="{StaticResource Hover}"/></Style>
+      <Style Selector="^:pressed /template/ Border#B"><Setter Property="Opacity" Value="0.65"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.35"/></Style>
+    </ControlTheme>
+
+    <!-- Textknopf -->
+    <ControlTheme x:Key="TextButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Background" Value="{StaticResource Raised}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Padding" Value="13,0"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid>
+            <Border Background="{TemplateBinding Background}" CornerRadius="15"/>
+            <Border x:Name="H" Background="#FFFFFF" Opacity="0" CornerRadius="15"/>
+            <ContentPresenter Content="{TemplateBinding Content}" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#H"><Setter Property="Opacity" Value="0.08"/></Style>
+      <Style Selector="^:pressed /template/ Border#H"><Setter Property="Opacity" Value="0.16"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
+    </ControlTheme>
+
+    <!-- Leiser Textknopf -->
+    <ControlTheme x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource TextButton}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Height" Value="26"/>
+      <Setter Property="Padding" Value="10,0"/>
+    </ControlTheme>
+
+    <!-- Textfeld ohne eigenen Rahmen -->
+    <ControlTheme x:Key="PlainText" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
+      <Setter Property="SelectionBrush" Value="{StaticResource Amber}"/>
+      <Setter Property="SelectionForegroundBrush" Value="#1A1200"/>
+      <Setter Property="Cursor" Value="IBeam"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ScrollViewer x:Name="PART_ScrollViewer" Background="Transparent" Focusable="False"
+                        HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}" VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
+            <TextPresenter x:Name="PART_TextPresenter" Margin="2,0" Text="{TemplateBinding Text, Mode=TwoWay}" CaretIndex="{TemplateBinding CaretIndex}" CaretBrush="{TemplateBinding CaretBrush}"
+                           SelectionStart="{TemplateBinding SelectionStart}" SelectionEnd="{TemplateBinding SelectionEnd}" SelectionBrush="{TemplateBinding SelectionBrush}"
+                           SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}" TextWrapping="{TemplateBinding TextWrapping}" TextAlignment="{TemplateBinding TextAlignment}"/>
+          </ScrollViewer>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <!-- Reiter. Das Symbol steht in Tag. -->
+    <ControlTheme x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="B" Background="Transparent" CornerRadius="14" Height="28" Padding="11,0">
+            <StackPanel Orientation="Horizontal">
+              <l:Icon Code="{ReflectionBinding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+              <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
+      <Style Selector="^:checked">
+        <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        <Style Selector="^ /template/ Border#B"><Setter Property="Background" Value="{StaticResource Hover}"/></Style>
+      </Style>
+    </ControlTheme>
+
+    <!-- Auswahl aus wenigen Möglichkeiten -->
+    <ControlTheme x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="B" Background="Transparent" CornerRadius="13" Height="26" Padding="13,0">
+            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" Margin="0,0,0,1"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
+      <Style Selector="^:checked">
+        <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        <Style Selector="^ /template/ Border#B"><Setter Property="Background" Value="#3A3A3E"/></Style>
+      </Style>
+    </ControlTheme>
+
+    <!-- Schalter -->
+    <ControlTheme x:Key="Switch" TargetType="ToggleButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="B" Width="38" Height="22" CornerRadius="11" Background="#3A3A3E">
+            <Ellipse x:Name="K" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left" Fill="{StaticResource Muted}"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:checked /template/ Border#B"><Setter Property="Background" Value="{StaticResource Amber}"/></Style>
+      <Style Selector="^:checked /template/ Ellipse#K"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="Fill" Value="#1A1200"/></Style>
+    </ControlTheme>
+
+    <!-- Schmale Scrollleiste -->
+    <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+      <Setter Property="Width" Value="6"/>
+      <Setter Property="MinWidth" Value="6"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Track Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}" Orientation="Vertical" IsDirectionReversed="True">
+            <Thumb MinHeight="24"><Thumb.Template><ControlTemplate><Border Background="#48484C" CornerRadius="3" Margin="1,0"/></ControlTemplate></Thumb.Template></Thumb>
+          </Track>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+  </Application.Resources>
+  <Application.Styles>
+    <SimpleTheme/>
+    <Style Selector="ToolTip">
+      <Setter Property="Background" Value="{StaticResource Hover}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="#3A3A3E"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Padding" Value="8,4,8,5"/>
+    </Style>
+  </Application.Styles>
+</Application>
