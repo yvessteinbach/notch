@@ -1,0 +1,158 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+
+namespace Notch;
+
+/// <summary>Limits and running sessions. Nothing here sends a message to a model.</summary>
+public abstract partial class AgentChat
+{
+    bool _asking,
+        _looking;
+    DateTime _asked;
+    readonly Dictionary<string, DateTime> _busySince = [];
+
+    public Limits? Limits { get; internal set; }
+    public IReadOnlyList<AgentRun> Runs { get; internal set; } = [];
+    public event Action? StatusChanged;
+
+    /// <summary>A session finished after working for a while, or is waiting for an answer.</summary>
+    public event Action<AgentRun>? Attention;
+
+    protected abstract Task<Limits?> ReadLimits();
+
+    /// <summary>Runs in the background, so it may read files.</summary>
+    protected abstract IEnumerable<AgentRun> ReadRuns();
+
+    public async Task RefreshLimits(TimeSpan maxAge)
+    {
+        if (_asking || DateTime.UtcNow - _asked < maxAge)
+            return;
+        _asking = true;
+        try
+        {
+            // On failure the last known values stay.
+            if (await ReadLimits() is { } fresh)
+                Limits = fresh;
+            StatusChanged?.Invoke();
+        }
+        catch (Exception e)
+            when (e
+                    is IOException
+                        or JsonException
+                        or InvalidOperationException
+                        or KeyNotFoundException
+                        or System.ComponentModel.Win32Exception
+                        or OperationCanceledException
+            )
+        {
+            Log.Write($"{Name}: limits", e);
+        }
+        finally
+        {
+            _asking = false;
+            _asked = DateTime.UtcNow;
+        }
+    }
+
+    public async Task RefreshRuns()
+    {
+        if (_looking)
+            return;
+        _looking = true;
+        try
+        {
+            var own = SessionId;
+            Apply(await Task.Run(() => ReadRuns().Where(r => r.Id != own).ToList()), DateTime.UtcNow);
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Log.Write($"{Name}: sessions", e);
+        }
+        finally
+        {
+            _looking = false;
+        }
+    }
+
+    internal void Apply(List<AgentRun> now, DateTime at)
+    {
+        var before = Runs.ToDictionary(r => r.Id, r => r.State);
+        if (now.SequenceEqual(Runs))
+            return;
+        Runs = now;
+        StatusChanged?.Invoke();
+        foreach (var r in now)
+        {
+            var known = before.TryGetValue(r.Id, out var was);
+            if (r.State == RunState.Busy)
+            {
+                if (was != RunState.Busy)
+                    _busySince.TryAdd(r.Id, at);
+                continue;
+            }
+            var worked = _busySince.Remove(r.Id, out var since) ? at - since : TimeSpan.Zero;
+            // Short replies need no notification, the user is still watching.
+            if (known && was != r.State && (r.State == RunState.Waiting || was == RunState.Busy && worked > TimeSpan.FromSeconds(20)))
+                Attention?.Invoke(r);
+        }
+    }
+
+    ProcessStartInfo Info(string cli, IEnumerable<string> arguments)
+    {
+        var utf8 = new UTF8Encoding(false);
+        var info = new ProcessStartInfo(cli)
+        {
+            WorkingDirectory = Folder,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = utf8,
+            StandardOutputEncoding = utf8,
+            StandardErrorEncoding = utf8,
+        };
+        foreach (var a in arguments)
+            info.ArgumentList.Add(a);
+        info.Environment["PATH"] = string.Join(Path.PathSeparator, SearchPath);
+        Prepare(info);
+        return info;
+    }
+
+    /// <summary>Starts the CLI briefly, asks and waits for the one matching answer.</summary>
+    protected async Task<JsonElement?> Ask(string[] arguments, object[] messages, Func<JsonElement, bool> isAnswer)
+    {
+        if (FindCli() is not { } cli)
+            return null;
+        using var p = Process.Start(Info(cli, arguments))!;
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        try
+        {
+            p.ErrorDataReceived += (_, _) => { };
+            p.BeginErrorReadLine();
+            foreach (var m in messages)
+                await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(m));
+            await p.StandardInput.FlushAsync();
+            while (await p.StandardOutput.ReadLineAsync(limit.Token) is { } line)
+            {
+                if (!line.StartsWith('{'))
+                    continue;
+                using var doc = JsonDocument.Parse(line);
+                if (isAnswer(doc.RootElement))
+                    return doc.RootElement.Clone();
+            }
+            return null;
+        }
+        finally
+        {
+            Kill(p);
+        }
+    }
+
+    protected static double Number(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+
+    protected static bool Has(JsonElement e, string name, out JsonElement value) =>
+        e.TryGetProperty(name, out value) && value.ValueKind == JsonValueKind.Object;
+}

@@ -13,6 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet tool restore
+      - run: dotnet csharpier check .
+
   build:
     strategy:
       fail-fast: false
@@ -29,8 +40,8 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: dotnet build -c Release -f ${{ matrix.framework }} -warnaserror
-      # Zeichnet ohne Bildschirm. Der Teil «clis» fehlt, dafür braucht es angemeldete CLIs.
-      - run: dotnet run -c Release --no-build -f ${{ matrix.framework }} -- --selftest selftest --teil ablage,musik,raster,groessen,limits,hud,chat,sprache,kamera,unix
+      # Renders without a display. The part "clis" is left out because it needs CLIs that are signed in.
+      - run: dotnet run -c Release --no-build -f ${{ matrix.framework }} -- --selftest selftest --only shelf,clipboard,focus,music,board,resize,pointer,sizes,limits,chat,hud,battery,language,camera,unix
       - if: always()
         shell: bash
         run: cat selftest/result*.txt

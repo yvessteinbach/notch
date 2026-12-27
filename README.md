@@ -1,68 +1,98 @@
+<div align="center">
+
+<img src="docs/icon.png" alt="" width="96">
+
 # Notch
 
-A small Dynamic Island for Windows 11, with early versions for macOS and Linux, that keeps an eye on your coding agents. It shows your Claude and Codex limits, tells you when a session is done or waiting for you, and handles music, files, clipboard and a focus timer along the way.
+**A Dynamic Island for your desktop that keeps an eye on your coding agents.**
 
-![Notch, expanded: music on the left, widgets on the right](docs/home.png)
+[![Build](https://github.com/yvessteinbach/notch/actions/workflows/build.yml/badge.svg)](https://github.com/yvessteinbach/notch/actions/workflows/build.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
-> **Status:** early and under active development. There are no releases yet, so you need to build it yourself. Windows is the tested platform. **The macOS and Linux versions pass the automatic self-test on both systems, but nobody has used them on a real desktop yet.**
+<img src="docs/demo.webp" alt="Notch opens from the top of the screen and shows music, widgets, the file shelf, the clipboard and a chat with Claude" width="760">
+
+</div>
+
+Notch lives at the top centre of your screen. It shows your Claude and Codex limits, tells you when a session is done or waiting for you, and handles music, files, clipboard and a focus timer along the way.
+
+> [!NOTE]
+> Notch is at an early stage. There are no downloads yet, so you need to [build it yourself](#installation). Windows 11 is the tested platform. The macOS and Linux versions pass the automatic self-test, but **have not been used on a real desktop yet**. [Feedback is very welcome.](CONTRIBUTING.md)
 
 ## Features
 
-- **Bar:** date, time and battery (green, orange in battery saver, red below 10 %, a bolt when plugged in)
-- **Home:** control whatever is playing (Spotify, browser and so on) and arrange widgets in a 3x2 grid
-  - Click «+» on a free slot to add a widget or any installed app
-  - Long-press or right-click a widget to start editing, then drag to move, drag the corner or an edge to resize (up to 3x2), or remove it with the cross. Larger widgets show more: the date turns into a month calendar, for example
-- **Claude and ChatGPT:** click the widget to chat through your installed Claude or Codex CLI. Both conversations run independently
-  - The ring shows how much of the 5-hour limit is used. From two tiles up you see both the 5-hour and the weekly limit. Orange from 75 %, red from 90 %
-  - Green dot: a session is working. Orange dot: it is waiting for you, or there is a new reply. Notch also tells you when a longer task is done
-- **Volume:** click to mute, scroll to change the volume
-- **System displays:** volume, brightness, battery, Caps Lock and audio device changes appear briefly in the notch
-- **Shelf:** drag files in, drag them out somewhere else later, or pack them into a ZIP
-- **Clipboard:** the last 50 texts, images and files you copied (Ctrl+Alt+V, ⌃⌥V on a Mac)
-- **Focus:** a timer that stays visible when collapsed
-- **Settings:** language (German, English or same as the system), what to show, and start at login
+### Your agents at a glance
 
-![Settings with the language picker](docs/settings.png)
+<img src="docs/widgets-agents.png" alt="Widgets with the 5-hour and weekly limits of Claude and ChatGPT" width="640">
+
+- See how much of the **5-hour and weekly limits** you have used
+- A **green dot** means a session is working, an **orange dot** that it is waiting for you or has a new reply
+- Get a message when a longer task is done
+
+### Chat without leaving your app
+
+<img src="docs/chat.png" alt="A chat with Claude inside the notch" width="640">
+
+- Click a widget to chat through your installed **Claude or Codex CLI**, with your own login
+- Both conversations run independently, each in a folder you choose
+- **Open in terminal** continues the same conversation in the full CLI
+
+### Shelf and clipboard
+
+<img src="docs/shelf.png" alt="Files on the shelf" width="640">
+
+- **Shelf:** drag files in, drag them out somewhere else later, or pack them into a ZIP
+- **Clipboard:** the last 50 texts, images and files you copied, with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> (<kbd>⌃</kbd><kbd>⌥</kbd><kbd>V</kbd> on a Mac)
+
+### Widgets your way
+
+<img src="docs/widgets-edit.png" alt="Moving and resizing widgets" width="640">
+
+- Agents, date, focus timer, battery, volume, system load and **any installed app** in a 3x2 grid
+- Long-press or right-click to move, resize and remove. Larger widgets show more: the date turns into a month calendar, for example
+
+### And the rest
+
+- **Music:** control whatever is playing, with cover and sound wave in the collapsed notch
+- **System displays:** volume, brightness, battery, Caps Lock and audio device changes appear briefly in the notch
+- **Focus:** a timer that stays visible when collapsed
+- English and German
+
+## Installation
+
+You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The agent widgets also need [Claude Code](https://code.claude.com/docs) or the [Codex CLI](https://github.com/openai/codex), installed and signed in.
+
+```sh
+git clone https://github.com/yvessteinbach/notch.git
+cd notch
+```
+
+**Windows 11**
+
+```powershell
+dotnet publish -c Release -f net8.0-windows10.0.19041.0 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist
+dist\Notch.exe
+```
+
+**macOS 12 or later**
+
+```sh
+sh scripts/bundle-mac.sh
+open dist/Notch.app
+```
+
+**Linux** (X11, or Wayland through XWayland)
+
+```sh
+dotnet publish -c Release -f net8.0 -r linux-x64 --self-contained -o dist
+./dist/Notch
+```
+
+To update, quit Notch, run `git pull` and build again.
 
 ## Usage
 
-Move the mouse to the top centre of the screen to open Notch. Settings are behind the gear icon, and also in the menu of the tray icon, where you can quit.
-
-## Build
-
-You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The interface is built with [Avalonia](https://avaloniaui.net/) and shared by all three systems.
-
-**Windows 11** (to run a finished build, the .NET 8 Runtime is enough):
-
-    dotnet publish -c Release -f net8.0-windows10.0.19041.0 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist
-
-Quit Notch first if it is already running from `dist`, otherwise the file is locked.
-
-**macOS 12 or later**, creates `dist/Notch.app`:
-
-    sh mac/bundle.sh
-
-**Linux** (X11, or Wayland through XWayland):
-
-    dotnet publish -c Release -f net8.0 -r linux-x64 --self-contained -o dist
-
-The agent widgets are optional. They need [Claude Code](https://code.claude.com/docs) or the [Codex CLI](https://github.com/openai/codex), installed and signed in.
-
-## Test
-
-    dist\Notch.exe --selftest FOLDER
-
-This checks the logic and writes `result.txt` plus an image of every state to the folder, without opening a window. The limits checks need the CLIs to be signed in and are skipped for a CLI that is not installed.
-
-- Add `--teil NAME,NAME` to run only some parts: `ablage`, `musik`, `raster`, `groessen`, `limits`, `hud`, `chat`, `sprache`, `kamera`, `clis`, `unix`. Parts use separate folders, so you can run different ones at the same time.
-- Add `--eigene-symbole` to draw the icons used on macOS and Linux.
-
-- Add `--claude` or `--chatgpt` to also hold a real conversation with that CLI. This uses up some of your limit.
-- Add `--ton` to only draw the sound wave from the real audio level. Music has to be playing.
-
-## Add a language
-
-German is the source language and sits directly in the code. Every other language is one table that maps the German text to its translation. Copy [src/Lang.English.cs](src/Lang.English.cs), translate the values and register the table in `Known` in [src/Lang.cs](src/Lang.cs). The self-test reports texts that have no English translation.
+Move the mouse to the **top centre of the screen** to open Notch. Settings are behind the gear icon and in the menu of the tray icon, where you can also quit.
 
 ## Platform differences
 
@@ -70,28 +100,46 @@ German is the source language and sits directly in the code. Every other languag
 |---|---|---|---|
 | Media | every app | Spotify and Music | every player with MPRIS |
 | Sound wave | real audio level | simulated | simulated |
-| Brightness display | yes | no | yes, laptops |
+| Brightness display | yes | no | laptops |
 | System volume display | replaced | shows as well | replaced, unless the desktop owns the keys |
-| Icons in the shelf | yes | yes | pictures only |
+| Icons on the shelf | yes | yes | pictures only |
 | Camera notch | – | content moves below it | – |
 
 - **macOS** asks for permission the first time Notch controls Spotify or Music, and for Accessibility when it pastes from the clipboard list.
-- **Linux** needs `pactl` for volume. On Wayland, apps cannot see the mouse outside their own windows, so opening by hovering may be less reliable there.
-- Album covers from Spotify on macOS, and from players on Linux that only give a web address, are downloaded from that address.
+- **Linux** needs `pactl` for volume. On Wayland, apps cannot see the mouse outside their own windows, so opening by hovering may be less reliable.
 
-## Good to know
+## Privacy
 
-- The shelf only stores links. Originals are never moved or deleted.
-- The clipboard history stays in memory and is gone when you quit. Anything a password manager marks as private is skipped.
-- Claude runs with your login and your CLI settings. The popup never asks for permission: whatever is not already allowed is declined. «Open in terminal» continues the same conversation in the full CLI.
-- ChatGPT runs through `codex app-server` with the account from `codex login`. In your user folder it can only read. In a folder you pick, the Codex CLI settings apply. Permission requests are declined here too.
-- Limits and status come from the CLIs and do not use up anything. For Claude that is `get_usage` in the control protocol and `~/.claude/sessions`, for ChatGPT `account/rateLimits/read` and the logs in `~/.codex/sessions`. **Some of these are internal and may change with any CLI update**, in which case limits or status can go missing until Notch is adapted.
-- Codex does not record whether it is waiting for approval, so such a session counts as working.
-- Notch takes over the volume keys so Windows does not show its own display as well. In full screen they belong to Windows again. The Windows brightness display cannot be suppressed.
-- Settings and the log are in `.notch` in your user folder. Start with `--ordner FOLDER` to run a second, independent Notch with its own settings.
+- **No telemetry, no account.** Notch itself only goes online to download album covers from the address your music player provides.
+- The **clipboard history** stays in memory and is gone when you quit. Anything a password manager marks as private is skipped.
+- The **shelf** only stores links. Originals are never moved or deleted.
+- The **chat** never approves a permission request: whatever your CLI settings do not already allow is declined. In your user folder, Codex can only read.
+
+<details>
+<summary><b>Where limits and status come from</b></summary>
+<br>
+
+Reading them does not use up your limit.
+
+| | Limits | Status |
+|---|---|---|
+| Claude | `get_usage` in the control protocol of the CLI | `~/.claude/sessions` |
+| Codex | `account/rateLimits/read` in `codex app-server` | logs in `~/.codex/sessions` |
+
+Some of these are internal and **may change with any CLI update**. Limits or status can then go missing until Notch is adapted. Codex does not record whether it is waiting for approval, so such a session counts as working.
+
+</details>
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout, the self-test and how to add a language. Please report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+
+## Acknowledgements
+
+Built with [Avalonia](https://avaloniaui.net/), inspired by [Droppy](https://getdroppy.app/) and [Boring Notch](https://github.com/TheBoredTeam/boring.notch). All components and their licenses are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ## License
 
 Copyright 2026 Yves Steinbach. Licensed under the [Apache License 2.0](LICENSE).
 
-Notch is an independent project and is not affiliated with Anthropic, OpenAI, Apple or Microsoft. Claude, ChatGPT and other names and logos belong to their owners. The macOS and Linux versions include the [Inter](https://rsms.me/inter/) typeface (SIL Open Font License). Inspired by [Droppy](https://getdroppy.app/) for macOS.
+Notch is an independent project and is not affiliated with Anthropic, OpenAI, Apple or Microsoft. Claude, ChatGPT and other names and logos belong to their owners.

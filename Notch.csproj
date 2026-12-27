@@ -1,21 +1,29 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <!-- Windows braucht die Schnittstellen von Windows für die Mediensteuerung. Mac und Linux teilen sich das zweite Ziel. -->
+    <!-- Windows needs its own APIs for the media controls. macOS and Linux share the second target. -->
     <TargetFrameworks>net8.0-windows10.0.19041.0;net8.0</TargetFrameworks>
     <SelfContained>false</SelfContained>
     <RollForward>Major</RollForward>
-    <!-- Damit sich das ganze Projekt auch auf Mac und Linux öffnen und bauen lässt. -->
+    <!-- Lets the whole project open and build on macOS and Linux too. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>notch.ico</ApplicationIcon>
+    <ApplicationManifest>src/Platforms/Windows/app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets/notch.ico</ApplicationIcon>
     <AssemblyName>Notch</AssemblyName>
     <RootNamespace>Notch</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>Yves Steinbach</Authors>
+    <Description>A Dynamic Island for your desktop that keeps an eye on your coding agents.</Description>
+    <Copyright>Copyright 2026 Yves Steinbach</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/yvessteinbach/notch</RepositoryUrl>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' != 'net8.0'">
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -24,26 +32,27 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.2" />
-    <!-- Nur für den Selbsttest: zeichnet ohne Bildschirm. -->
+    <!-- For the self-test and the screenshots: renders without a display. -->
     <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
-    <AvaloniaResource Include="notch.ico" />
+    <AvaloniaResource Include="assets/notch.ico" />
+    <None Include="LICENSE;THIRD_PARTY_LICENSES.md" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
-    <Compile Remove="src/Windows/**" />
+    <Compile Remove="src/Platforms/Windows/**" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'net8.0'">
-    <Compile Remove="src/Mac/**;src/Linux/**;src/Unix.cs" />
+    <Compile Remove="src/Platforms/Mac/**;src/Platforms/Linux/**;src/Platforms/Unix/**" />
   </ItemGroup>
   <!--
-    Die Quelltext-Erzeugung von Avalonia 12 läuft erst ab SDK 9.0.300. Damit das SDK 8 genügt, bleibt sie aus,
-    die Verweise auf die Elemente im XAML stehen dafür in src/NotchWindow.Names.cs.
+    The source generator of Avalonia 12 needs SDK 9.0.300 or later. It is turned off so that SDK 8 is enough,
+    and src/Window/NotchWindow.Names.cs holds the references to the elements in XAML instead.
   -->
   <Target Name="WithoutAvaloniaAnalyzers" BeforeTargets="CoreCompile">
     <ItemGroup><Analyzer Remove="@(Analyzer)" Condition="$([System.String]::new('%(Filename)').StartsWith('Avalonia.'))" /></ItemGroup>
   </Target>
-  <!-- Skia und HarfBuzz bringen für Windows über 100 MB Debug-Dateien mit, die niemand braucht. -->
+  <!-- For Windows, Skia and HarfBuzz come with more than 100 MB of debug files nobody needs. -->
   <Target Name="WithoutNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup><ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' And $([System.String]::new('%(Filename)').StartsWith('lib'))" /></ItemGroup>
   </Target>
