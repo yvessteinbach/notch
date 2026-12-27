@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   format:
+    # Private repositories pay for the minutes, public ones do not.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,6 +27,8 @@ jobs:
       - run: dotnet csharpier check .
 
   build:
+    # Private repositories pay for the minutes, public ones do not.
+    if: ${{ !github.event.repository.private }}
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +48,9 @@ jobs:
       - run: dotnet run -c Release --no-build -f ${{ matrix.framework }} -- --selftest selftest --only shelf,clipboard,focus,music,board,resize,pointer,sizes,limits,chat,hud,battery,language,camera,unix
       - if: always()
         shell: bash
-        run: cat selftest/result*.txt
+        run: |
+          cat selftest/result*.txt || echo "::error::The self-test wrote no result"
+          grep -h '^FAIL' selftest/result*.txt | sed 's/^/::error::/' || true
       - if: always()
         uses: actions/upload-artifact@v5
         with:

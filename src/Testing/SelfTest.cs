@@ -70,23 +70,48 @@ internal sealed partial class SelfTest
             .ToArray();
         var log = new List<string>();
         var failed = run.Length == 0 ? 1 : 0;
+        var result = Path.Combine(folder, chosen == null ? "result.txt" : $"result-{string.Join('-', chosen)}.txt");
+        var current = "";
+        // If a part hangs, the test ends anyway and says where.
+        using var limit = new Timer(
+            _ =>
+            {
+                Console.Error.WriteLine($"FAIL {current}: no result after 5 minutes");
+                Environment.Exit(1);
+            },
+            null,
+            TimeSpan.FromMinutes(5),
+            Timeout.InfiniteTimeSpan
+        );
         foreach (var (name, part) in run)
         {
-            var t = new SelfTest(folder, name);
+            current = name;
             try
             {
-                await part(t);
+                var t = new SelfTest(folder, name);
+                try
+                {
+                    await part(t);
+                }
+                catch (Exception e)
+                {
+                    t.Check($"{name}: {e}", false);
+                }
+                t._window.Close();
+                log.AddRange(t._log);
+                failed += t._failed;
             }
             catch (Exception e)
             {
-                t.Check($"{name}: {e}", false);
+                log.Add($"FAIL {name}: {e}");
+                failed++;
             }
-            t._window.Close();
-            log.AddRange(t._log);
-            failed += t._failed;
+            // Written after every part, so that the result exists even if a later one crashes.
+            File.WriteAllLines(result, log);
         }
-        File.WriteAllLines(Path.Combine(folder, chosen == null ? "result.txt" : $"result-{string.Join('-', chosen)}.txt"), log);
-        End(failed);
+        foreach (var line in log.Where(x => x.StartsWith("FAIL")))
+            Console.Error.WriteLine(line);
+        End(Math.Min(failed, 100));
     }
 
     internal static void End(int code) =>
