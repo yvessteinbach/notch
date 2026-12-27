@@ -25,7 +25,7 @@ internal enum Page
 internal sealed partial class NotchWindow : Window
 {
     internal const double LiveHeight = 34;
-    static readonly double[] PageHeight = [220, 244, 336, 206, 336, 440, 312];
+    static readonly double[] PageHeight = [220, 244, 336, 206, 336, 440, 392];
 
     readonly Settings _settings;
     static readonly Platform Os = Platform.Current;
@@ -35,6 +35,7 @@ internal sealed partial class NotchWindow : Window
     internal readonly Shelf Shelf;
     internal readonly ClipboardHistory Clips;
     internal readonly FocusTimer Timer;
+    internal readonly Updates Updates;
     readonly Spring _w = new(120),
         _h = new(8);
     readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromMilliseconds(50) };
@@ -74,6 +75,7 @@ internal sealed partial class NotchWindow : Window
         Shelf = new(settings);
         Clips = new(settings);
         Timer = new(TimeSpan.FromMinutes(Math.Clamp(settings.FocusMinutes, 1, 180)));
+        Updates = new(() => _settings.CheckUpdates);
         Anim.Enabled &= Os.Animations;
         InitializeComponent();
         Os.Prepare(this);
@@ -173,12 +175,14 @@ internal sealed partial class NotchWindow : Window
         UpdateInputArea(false);
         UpdateVolumeKeys();
         _poll.Start();
+        Updates.Start();
         _ = Media.StartAsync();
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _poll.Stop();
+        Updates.Stop();
         Lang.Changed -= Relabel;
         if (_shown)
             Os.Detach();

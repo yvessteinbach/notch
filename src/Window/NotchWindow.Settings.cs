@@ -14,6 +14,8 @@ internal sealed partial class NotchWindow
     {
         BuildSettings();
         Lang.Changed += Relabel;
+        Updates.Changed += RefreshUpdate;
+        Updates.Found += version => Toast("\uE896", T("Notch {0} is available", version), 8);
     }
 
     void OnSettings(object? s, RoutedEventArgs e) => Select(_page == Page.Settings ? Page.Home : Page.Settings);
@@ -81,6 +83,12 @@ internal sealed partial class NotchWindow
             }
         );
         Switch(OperatingSystem.IsWindows() ? T("Start with Windows") : T("Start at login"), Os.Autostart, v => Os.Autostart = v);
+        Switch(T("Look for updates at startup"), _settings.CheckUpdates, v => _settings.CheckUpdates = v);
+
+        _updateButton = new() { Theme = ThemeOf("TextButton") };
+        _updateButton.Click += (_, _) => _ = Updates.Latest == null ? Updates.CheckAsync() : Updates.InstallAsync();
+        _updateText = (TextBlock)Row("", _updateButton).Children[0];
+        RefreshUpdate();
 
         Grid Row(string text, Control control)
         {
@@ -122,6 +130,34 @@ internal sealed partial class NotchWindow
                 _settings.Save();
             }
         }
+    }
+
+    TextBlock? _updateText;
+    Button? _updateButton;
+
+    void RefreshUpdate()
+    {
+        if (_updateText == null || _updateButton == null)
+            return;
+        var (state, latest) = (Updates.State, Updates.Latest);
+        _updateText.Text = state switch
+        {
+            UpdateState.Current => T("Notch {0} is up to date", Updates.Installed),
+            UpdateState.CheckFailed => T("Could not look for updates"),
+            UpdateState.InstallFailed => T("The update could not be installed"),
+            _ when latest != null => T("Notch {0} is available", latest.Version),
+            _ => $"Notch {Updates.Installed}",
+        };
+        _updateButton.Content = state switch
+        {
+            UpdateState.Checking => T("Checking …"),
+            UpdateState.Loading => T("Loading … {0}", Percent(Updates.Percent)),
+            UpdateState.Installing => T("Installing …"),
+            _ when latest == null => T("Check now"),
+            _ when latest.Url == null || state == UpdateState.InstallFailed => T("Download"),
+            _ => T("Update and restart"),
+        };
+        _updateButton.IsEnabled = state is not (UpdateState.Checking or UpdateState.Loading or UpdateState.Installing);
     }
 
     internal void SetLanguage(string? code)

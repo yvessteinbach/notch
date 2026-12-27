@@ -68,12 +68,8 @@ internal sealed partial class App : Application
             quit = new();
         open.Click += (_, _) => window.OpenPinned(Page.Home);
         settings.Click += (_, _) => window.OpenPinned(Page.Settings);
-        quit.Click += (_, _) =>
-        {
-            _tray!.IsVisible = false;
-            window.Close();
-            desktop.Shutdown();
-        };
+        quit.Click += (_, _) => Quit();
+        window.Updates.Restarting += Quit;
         Label();
         Lang.Changed += Label;
 
@@ -85,6 +81,13 @@ internal sealed partial class App : Application
         };
         _tray.Clicked += (_, _) => window.OpenPinned(Page.Home);
         TrayIcon.SetIcons(this, [_tray]);
+
+        void Quit()
+        {
+            _tray!.IsVisible = false;
+            window.Close();
+            desktop.Shutdown();
+        }
 
         void Label() => (open.Header, settings.Header, quit.Header) = (T("Open Notch"), T("Settings"), T("Quit"));
     }

@@ -58,6 +58,7 @@ internal sealed partial class SelfTest
             ("battery", t => t.BatteryIcons()),
             ("language", t => t.Languages()),
             ("camera", t => t.Camera()),
+            ("updates", t => t.Updating()),
             ("unix", t => t.Unix()),
             ("clis", t => t.Clis()),
             ("claude", t => t.Live("claude")),

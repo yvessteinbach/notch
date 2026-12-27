@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
@@ -283,5 +284,15 @@ internal sealed class WindowsPlatform : Platform
             else
                 key.DeleteValue("Notch", false);
         }
+    }
+
+    public override string UpdatePackage => "Notch-windows-x64.zip";
+
+    public override void InstallUpdate(string package, string[] arguments)
+    {
+        var files = package + "-files";
+        ZipFile.ExtractToDirectory(package, files);
+        Updates.Replace(Path.Combine(files, "Notch"), AppContext.BaseDirectory);
+        Process.Start(Environment.ProcessPath!, arguments).Dispose();
     }
 }

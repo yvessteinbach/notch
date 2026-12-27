@@ -18,6 +18,9 @@ public sealed class Settings
 
     /// <summary>Notify when a Claude or Codex session is done or waiting.</summary>
     public bool ShowAgents { get; set; } = true;
+
+    /// <summary>Ask GitHub for a new version once when Notch starts. Installing always takes a click.</summary>
+    public bool CheckUpdates { get; set; } = true;
     public int FocusMinutes { get; set; } = 25;
     public List<string> Files { get; set; } = [];
 

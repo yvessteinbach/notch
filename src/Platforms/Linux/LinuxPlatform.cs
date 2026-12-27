@@ -1,3 +1,6 @@
+using System.Formats.Tar;
+using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -395,5 +398,19 @@ internal sealed unsafe class LinuxPlatform : UnixPlatform
             Directory.CreateDirectory(Path.GetDirectoryName(Entry)!);
             File.WriteAllText(Entry, $"[Desktop Entry]\nType=Application\nName=Notch\nExec=\"{Environment.ProcessPath}\"\n");
         }
+    }
+
+    public override string? UpdatePackage => RuntimeInformation.ProcessArchitecture == Architecture.X64 ? "Notch-linux-x64.tar.gz" : null;
+
+    public override void InstallUpdate(string package, string[] arguments)
+    {
+        var files = package + "-files";
+        Directory.CreateDirectory(files);
+        using (var zipped = File.OpenRead(package))
+        using (var tar = new GZipStream(zipped, CompressionMode.Decompress))
+            TarFile.ExtractToDirectory(tar, files, false);
+        Updates.Replace(Path.Combine(files, "Notch"), AppContext.BaseDirectory);
+        if (!Tool.Start(Environment.ProcessPath!, arguments))
+            throw new IOException("The new version did not start");
     }
 }

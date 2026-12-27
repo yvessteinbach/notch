@@ -88,7 +88,9 @@ dotnet publish -c Release -f net8.0 -r linux-x64 --self-contained -o dist
 ./dist/Notch
 ```
 
-To update, quit Notch, run `git pull` and build again.
+Notch looks for new [releases](https://github.com/yvessteinbach/notch/releases) once when it starts and offers them in the settings, where you can also check at any time. One click downloads, checks and installs the new version. On macOS you may have to allow Accessibility again afterwards, because the app is not signed with a developer account.
+
+To update from source instead, quit Notch, run `git pull` and build again.
 
 ## Usage
 
@@ -110,7 +112,7 @@ Move the mouse to the **top centre of the screen** to open Notch. Settings are b
 
 ## Privacy
 
-- **No telemetry, no account.** Notch itself only goes online to download album covers from the address your music player provides.
+- **No telemetry, no account.** Notch itself only goes online to download album covers from the address your music player provides, and to ask GitHub for a new version when it starts. You can turn the latter off in the settings.
 - The **clipboard history** stays in memory and is gone when you quit. Anything a password manager marks as private is skipped.
 - The **shelf** only stores links. Originals are never moved or deleted.
 - The **chat** never approves a permission request: whatever your CLI settings do not already allow is declined. In your user folder, Codex can only read.

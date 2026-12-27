@@ -141,4 +141,12 @@ internal abstract class Platform
     public abstract void OpenTerminal(string folder, string cli, IReadOnlyList<string> arguments);
 
     public abstract bool Autostart { get; set; }
+
+    // ---------- Updates ----------
+
+    /// <summary>File of a release that belongs to this system. Null if this copy cannot replace itself.</summary>
+    public virtual string? UpdatePackage => null;
+
+    /// <summary>Replaces this copy with the downloaded one and starts it. Whatever fails throws. Runs in the background.</summary>
+    public virtual void InstallUpdate(string package, string[] arguments) => throw new PlatformNotSupportedException();
 }

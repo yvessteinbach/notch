@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -9,6 +10,12 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Started by an update: the previous version has to quit first, otherwise there would be two.
+        if (args is ["--updated", var previous, .. var rest])
+        {
+            WaitFor(previous);
+            args = rest;
+        }
         var test = args is ["--selftest" or "--screenshots", ..];
         // With its own data folder, a second Notch runs independently of the first. Handy for trying things out.
         var own = args is ["--data", _, ..];
@@ -22,7 +29,23 @@ internal static class Program
         );
         if (!first && !test && !own)
             return 0;
+        if (!test)
+        {
+            Updates.Arguments = args;
+            Updates.CleanUp();
+        }
         return Build(test).StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
+    }
+
+    static void WaitFor(string id)
+    {
+        try
+        {
+            using var p = Process.GetProcessById(int.Parse(id));
+            p.WaitForExit(15000);
+        }
+        // It is already gone.
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or FormatException) { }
     }
 
     static AppBuilder Build(bool test)

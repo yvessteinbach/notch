@@ -125,7 +125,7 @@ internal sealed partial class SelfTest
         // Language: every page in German, which reveals every text without a translation
         _window.Open(Page.Settings);
         Shot("25-settings");
-        Check("Language: starts in English", (string?)_window.HomeTab.Content == "Home" && _window.SettingsList.Children.Count == 6);
+        Check("Language: starts in English", (string?)_window.HomeTab.Content == "Home" && _window.SettingsList.Children.Count == 8);
         _window.SetLanguage("de");
         await Task.Delay(100);
         Shot("de-settings");
@@ -136,6 +136,10 @@ internal sealed partial class SelfTest
                 && _window.SettingsList.Children[0] is Grid first
                 && first.Children[0] is TextBlock { Text: "Sprache" }
         );
+        foreach (var state in Enum.GetValues<UpdateState>())
+        foreach (var url in new[] { null, "https://example.com" })
+            _window.Updates.ShowForTest(state, new(new(9, 9, 9), url, null), 42);
+        Shot("de-settings-update");
         _window.AddFiles([a, pic]);
         _window.Open(Page.Shelf);
         Shot("de-shelf");

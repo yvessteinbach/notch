@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security;
 using Avalonia;
 using Avalonia.Controls;
@@ -303,5 +305,60 @@ internal sealed class MacPlatform : UnixPlatform
                 """
             );
         }
+    }
+
+    /// <summary>The app around the program. Null when started without one, or from the read-only place macOS runs apps from that were never moved.</summary>
+    static string? Bundle =>
+        Environment.ProcessPath is { } p
+        && p.IndexOf(".app/Contents/MacOS/", StringComparison.Ordinal) is > 0 and var end
+        && !p.Contains("/AppTranslocation/")
+            ? p[..(end + 4)]
+            : null;
+
+    public override string? UpdatePackage =>
+        Bundle == null ? null
+        : RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "Notch-macos-arm64.zip"
+        : "Notch-macos-x64.zip";
+
+    public override void InstallUpdate(string package, string[] arguments)
+    {
+        var app = Bundle!;
+        string files = package + "-files",
+            next = app + ".new",
+            old = app + ".old";
+        // Unlike .NET, ditto keeps the attributes that hold part of the signature.
+        Run("/usr/bin/ditto", "-x", "-k", package, files);
+        Updates.Discard(next);
+        Updates.Discard(old);
+        try
+        {
+            // First next to the app, because only within one disk can it be swapped in a single step.
+            Run("/usr/bin/ditto", Path.Combine(files, "Notch.app"), next);
+            Run("/usr/bin/codesign", "--verify", "--deep", next);
+            Directory.Move(app, old);
+            try
+            {
+                Directory.Move(next, app);
+            }
+            catch
+            {
+                Directory.Move(old, app);
+                throw;
+            }
+        }
+        finally
+        {
+            Updates.Discard(next);
+        }
+        Updates.Discard(old);
+        Run("/usr/bin/open", ["-n", app, "--args", .. arguments]);
+    }
+
+    static void Run(string file, params string[] arguments)
+    {
+        using var p = Process.Start(file, arguments);
+        p.WaitForExit();
+        if (p.ExitCode != 0)
+            throw new IOException($"{Path.GetFileName(file)} ended with {p.ExitCode}");
     }
 }

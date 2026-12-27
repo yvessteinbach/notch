@@ -125,7 +125,7 @@ internal sealed class Screenshots
         _window.Timer.Toggle();
         Shot("focus", Page.Focus, 236);
         _window.Timer.Reset();
-        Shot("settings", Page.Settings, 342);
+        Shot("settings", Page.Settings, 422);
         Board(("claude", new(0, 0, 2, 1)), ("chatgpt", new(0, 1, 2, 1)), ("date", new(2, 0, 1, 2)));
         Shot("widgets-agents", Page.Home, 250);
         Board(("date", new(0, 0, 2, 2)), ("focus", new(2, 0, 1, 1)), ("claude", new(2, 1, 1, 1)));
