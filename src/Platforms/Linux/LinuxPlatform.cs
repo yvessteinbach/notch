@@ -16,6 +16,7 @@ internal sealed unsafe class LinuxPlatform : UnixPlatform
         _before;
     int _fixes = -1;
     bool _volumeKeys,
+        _refused,
         _typing;
     readonly Dictionary<uint, Hotkey> _keys = [];
 
@@ -146,11 +147,21 @@ internal sealed unsafe class LinuxPlatform : UnixPlatform
         if (_x == IntPtr.Zero || on == _volumeKeys)
             return;
         _volumeKeys = on;
-        Grab(0x1008FF12, 0, Hotkey.Mute, on);
-        Grab(0x1008FF11, 0, Hotkey.VolumeDown, on);
-        Grab(0x1008FF13, 0, Hotkey.VolumeUp, on);
-        X11.XFlush(_x);
+        // On Wayland the grab seems to work, but the desktop still handles the keys.
+        _refused = on && (Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is { Length: > 0 } || !X11.Try(_x, () => All(true)));
+        // Either all keys or none: otherwise the two displays would take turns.
+        if (!on || _refused)
+            X11.Try(_x, () => All(false));
+
+        void All(bool grab)
+        {
+            Grab(0x1008FF12, 0, Hotkey.Mute, grab);
+            Grab(0x1008FF11, 0, Hotkey.VolumeDown, grab);
+            Grab(0x1008FF13, 0, Hotkey.VolumeUp, grab);
+        }
     }
+
+    public override bool SystemShowsVolume => _refused || _x == IntPtr.Zero;
 
     void ReadEvents()
     {

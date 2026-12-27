@@ -246,6 +246,18 @@ internal sealed partial class SelfTest
             "Linux: hidden entries are left out",
             LinuxPlatform.ParseDesktop(app.Replace("Icon=", "NoDisplay=true\nIcon="), "de") == null
         );
+        Check(
+            "macOS: volume keys",
+            Mac.VolumeKey(0x000A00) == (Hotkey.VolumeUp, true)
+                && Mac.VolumeKey(0x010B00) == (Hotkey.VolumeDown, false)
+                && Mac.VolumeKey(0x070A01) == (Hotkey.Mute, false)
+                && Mac.VolumeKey(0x100A00) == null
+        );
+        Check(
+            "macOS: sixteen steps up and down",
+            Enumerable.Range(0, 16).All(i => MacVolume.NextStep((int)Math.Round(i * 6.25), 1) == (i + 1) / 16f)
+                && Enumerable.Range(1, 16).All(i => MacVolume.NextStep((int)Math.Round(i * 6.25), -1) == (i - 1) / 16f)
+        );
         const string sinks =
             "Sink #1\n\tName: hdmi\n\tDescription: HDMI\n\tMute: no\n\tVolume: front-left: 65536 / 100% / 0.00 dB\nSink #2\n\tName: usb\n\tDescription: Jabra Engage\n\tMute: yes\n\tVolume: front-left: 27525 /  42% / -22.60 dB\n\tBase Volume: 65536 / 100% / 0.00 dB\n";
         Check(

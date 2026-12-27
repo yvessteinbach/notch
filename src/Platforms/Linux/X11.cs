@@ -105,6 +105,33 @@ internal static unsafe class X11
     public static extern int XUngrabKey(IntPtr d, int code, uint modifiers, nuint w);
 
     [DllImport(X)]
+    static extern int XSync(IntPtr d, int discard);
+
+    [DllImport(X)]
+    static extern IntPtr XSetErrorHandler(IntPtr handler);
+
+    static bool _failed;
+
+    [UnmanagedCallersOnly]
+    static int OnError(IntPtr d, IntPtr e)
+    {
+        _failed = true;
+        return 0;
+    }
+
+    /// <summary>X11 reports errors later and to the whole process. This waits for them and tells whether everything worked.</summary>
+    public static bool Try(IntPtr d, Action work)
+    {
+        XSync(d, 0);
+        var before = XSetErrorHandler((IntPtr)(delegate* unmanaged<IntPtr, IntPtr, int>)&OnError);
+        _failed = false;
+        work();
+        XSync(d, 0);
+        XSetErrorHandler(before);
+        return !_failed;
+    }
+
+    [DllImport(X)]
     public static extern int XSetInputFocus(IntPtr d, nuint w, int revertTo, nuint time);
 
     [DllImport(X)]

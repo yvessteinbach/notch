@@ -31,11 +31,19 @@ internal sealed class MacVolume : Volume
         return Change.Device;
     }
 
+    /// <summary>Sixteen steps, like the keys of macOS.</summary>
+    internal static float NextStep(int percent, int direction)
+    {
+        var step = percent * 0.16;
+        // The tolerance absorbs that the percentage is rounded.
+        return (float)Math.Clamp(direction > 0 ? Math.Floor(step + 0.1) + 1 : Math.Ceiling(step - 0.1) - 1, 0, 16) / 16;
+    }
+
     public override void Step(int direction)
     {
         if (!Available)
             return;
-        Mac.Put(_device, Mac.MainVolume, Next(Percent, direction) / 100f);
+        Mac.Put(_device, Mac.MainVolume, NextStep(Percent, direction));
         if (direction > 0 && Muted)
             Mac.Put(_device, Mac.Mute, 0u);
     }

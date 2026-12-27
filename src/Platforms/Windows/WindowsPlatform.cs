@@ -10,6 +10,7 @@ internal sealed class WindowsPlatform : Platform
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     readonly AudioMeter _meter = new();
+    readonly VolumeKeys _keys;
     IntPtr _hwnd,
         _brightness,
         _before;
@@ -19,6 +20,8 @@ internal sealed class WindowsPlatform : Platform
 
     public override Volume Volume { get; } = new WindowsVolume();
     public override MediaService Media { get; } = new WindowsMedia();
+
+    public WindowsPlatform() => _keys = new(OnHotkey);
 
     // ---------- Window ----------
 
@@ -36,6 +39,7 @@ internal sealed class WindowsPlatform : Platform
     {
         _hwnd = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         Native.AllowFocus(_hwnd, false);
+        Native.RemoveBorder(_hwnd);
         Native.AddClipboardFormatListener(_hwnd);
         if (!Native.RegisterHotKey(_hwnd, 1 + (int)Hotkey.Clipboard, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x56))
             Log.Write("The shortcut Ctrl+Alt+V is already taken", new InvalidOperationException());
@@ -128,11 +132,19 @@ internal sealed class WindowsPlatform : Platform
 
     // ---------- Keys ----------
 
+    /// <summary>
+    /// The hook catches the keys first. While an app with administrator rights is in front, Windows skips the hook,
+    /// and the registered hotkeys take over.
+    /// </summary>
     public override void GrabVolumeKeys(bool on)
     {
         if (_hwnd == IntPtr.Zero || on == _volumeKeys)
             return;
         _volumeKeys = on;
+        if (on)
+            _keys.Start();
+        else
+            _keys.Stop();
         foreach (
             var (id, key, mod) in new[]
             {

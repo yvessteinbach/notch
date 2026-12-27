@@ -87,6 +87,9 @@ internal abstract class Platform
     /// <summary>Takes over the volume keys so the system does not show its own display as well.</summary>
     public virtual void GrabVolumeKeys(bool on) { }
 
+    /// <summary>True if the system insists on its own volume display. Notch then stays quiet, so that there are never two.</summary>
+    public virtual bool SystemShowsVolume => false;
+
     public virtual void SendPaste() { }
 
     /// <summary>Password managers use these to mark content nobody should record.</summary>

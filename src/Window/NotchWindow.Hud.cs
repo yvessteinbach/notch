@@ -15,6 +15,7 @@ internal sealed partial class NotchWindow
     internal readonly Volume Volume = Os.Volume;
     readonly DispatcherTimer _hudEnd = new();
     Hud? _hud;
+    bool _keysFit;
     bool? _caps,
         _plugged;
     int? _brightness;
@@ -105,9 +106,10 @@ internal sealed partial class NotchWindow
         var change = Volume.Sample();
         if (change != Volume.Change.None)
             RefreshVolumeTile();
-        if (change == Volume.Change.Device)
-        {
+        // Without an adjustable device, HDMI for example, the keys go back to the system.
+        if (Volume.Available != _keysFit)
             UpdateVolumeKeys();
+        if (change == Volume.Change.Device)
             ShowHud(
                 new(
                     (Volume.Device.Contains("Lautsprecher") || Volume.Device.Contains("Speaker")) ? "\uE7F5" : "\uE7F6",
@@ -115,7 +117,6 @@ internal sealed partial class NotchWindow
                     Percent(Volume.Percent)
                 )
             );
-        }
         else if (change == Volume.Change.Level)
             ShowVolume();
 
@@ -186,7 +187,7 @@ internal sealed partial class NotchWindow
     void ShowVolume()
     {
         // The widget already shows the same change.
-        if (_open && _page == Page.Home && _tiles.ContainsKey("volume"))
+        if (Os.SystemShowsVolume || _open && _page == Page.Home && _tiles.ContainsKey("volume"))
             return;
         ShowHud(VolumeHud(Volume.Percent, Volume.Muted));
     }
@@ -204,8 +205,10 @@ internal sealed partial class NotchWindow
     /// <summary>In full screen Notch is hidden, so the keys belong to the system again.</summary>
     internal void UpdateVolumeKeys()
     {
-        if (_shown)
-            Os.GrabVolumeKeys(_settings.ShowHuds && !_hidden && Volume.Available);
+        if (!_shown)
+            return;
+        _keysFit = Volume.Available;
+        Os.GrabVolumeKeys(_settings.ShowHuds && !_hidden && _keysFit);
     }
 
     void RefreshVolumeTile()

@@ -9,7 +9,7 @@ namespace Notch;
 
 /// <summary>
 /// macOS. In full screen the system hides Notch by itself, because it only appears on regular desktops.
-/// The volume display of macOS cannot be suppressed, and there is no official way to read the brightness.
+/// The volume keys need permission under Accessibility. There is no official way to read the brightness.
 /// </summary>
 internal sealed class MacPlatform : UnixPlatform
 {
@@ -18,7 +18,10 @@ internal sealed class MacPlatform : UnixPlatform
         _before;
     nint _copies;
     Rect _area;
-    bool _through;
+    bool _through,
+        _volumeKeys,
+        _caught,
+        _asked;
 
     public override Volume Volume { get; } = new MacVolume();
     public override MediaService Media { get; } = new MacMedia();
@@ -41,10 +44,17 @@ internal sealed class MacPlatform : UnixPlatform
         _watch.Start();
     }
 
-    public override void Detach() => _watch.Stop();
+    public override void Detach()
+    {
+        GrabVolumeKeys(false);
+        _watch.Stop();
+    }
 
     void Watch()
     {
+        // The permission may arrive at any time while Notch is running.
+        if (_volumeKeys && !_caught)
+            CatchVolumeKeys();
         Mac.Pool(() =>
         {
             var front = Mac.Send(Mac.Send(Mac.Class("NSWorkspace"), "sharedWorkspace"), "frontmostApplication");
@@ -139,6 +149,37 @@ internal sealed class MacPlatform : UnixPlatform
         !Mac.Is(Mac.Send(Mac.Class("NSWorkspace"), "sharedWorkspace"), "accessibilityDisplayShouldReduceMotion");
 
     // ---------- Keys and state ----------
+
+    public override void GrabVolumeKeys(bool on)
+    {
+        if (on == _volumeKeys)
+            return;
+        _volumeKeys = on;
+        if (on && !_caught)
+            CatchVolumeKeys();
+        else
+            Mac.EnableVolumeKeys(on);
+    }
+
+    void CatchVolumeKeys()
+    {
+        var ask = !_asked;
+        _asked = true;
+        if (!Mac.MayCatchKeys(ask))
+            return;
+        _caught = Mac.CatchVolumeKeys(key =>
+        {
+            // Covered by an app in full screen, Notch could not show anything, so macOS does.
+            if (!Visible)
+                return false;
+            if (key is { } pressed)
+                OnHotkey(pressed);
+            return true;
+        });
+    }
+
+    /// <summary>The second bit of the occlusion state means that at least a part of the window can be seen.</summary>
+    bool Visible => (Mac.Send(_window, "occlusionState") & 2) != 0;
 
     public override string ClipboardKeys => "⌃⌥V";
     public override IReadOnlyList<string> PrivateFormats => ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType"];

@@ -213,6 +213,18 @@ internal static class Native
         SetWindowLongPtr(h, -20, (IntPtr)(on ? style & ~NOACTIVATE : style | NOACTIVATE));
     }
 
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr h, int attribute, ref uint value, int size);
+
+    /// <summary>Windows 11 draws a thin light line around windows. Older versions do not know these attributes and ignore them.</summary>
+    public static void RemoveBorder(IntPtr h)
+    {
+        uint square = 1,
+            none = 0xFFFFFFFE;
+        DwmSetWindowAttribute(h, 33, ref square, sizeof(uint));
+        DwmSetWindowAttribute(h, 34, ref none, sizeof(uint));
+    }
+
     [DllImport("gdi32.dll")]
     static extern IntPtr CreateRectRgn(int l, int t, int r, int b);
 

@@ -101,12 +101,12 @@ Move the mouse to the **top centre of the screen** to open Notch. Settings are b
 | Media | every app | Spotify and Music | every player with MPRIS |
 | Sound wave | real audio level | simulated | simulated |
 | Brightness display | yes | no | laptops |
-| System volume display | replaced | shows as well | replaced, unless the desktop owns the keys |
+| System volume display | replaced | replaced, needs Accessibility | replaced, unless the desktop owns the keys |
 | Icons on the shelf | yes | yes | pictures only |
 | Camera notch | – | content moves below it | – |
 
-- **macOS** asks for permission the first time Notch controls Spotify or Music, and for Accessibility when it pastes from the clipboard list.
-- **Linux** needs `pactl` for volume. On Wayland, apps cannot see the mouse outside their own windows, so opening by hovering may be less reliable.
+- **macOS** asks for permission the first time Notch controls Spotify or Music, and for Accessibility so that it can take over the volume keys and paste from the clipboard list. Until you allow it, the volume display of macOS appears as well.
+- **Linux** needs `pactl` for volume. GNOME, KDE and every Wayland desktop keep the volume keys, so there you see their display and Notch stays quiet. On Wayland, apps cannot see the mouse outside their own windows, so opening by hovering may be less reliable.
 
 ## Privacy
 
