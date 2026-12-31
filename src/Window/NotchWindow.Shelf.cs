@@ -26,7 +26,7 @@ internal sealed partial class NotchWindow
             return;
         if (!_open || _page != Page.Shelf)
             Open(Page.Shelf);
-        DropFrame.Stroke = Res("Amber");
+        DropFrame.Stroke = Res("Brand");
     }
 
     void OnDrop(object? s, DragEventArgs e)

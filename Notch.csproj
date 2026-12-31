@@ -18,9 +18,9 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <PropertyGroup>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <Authors>Yves Steinbach</Authors>
-    <Description>A Dynamic Island for your desktop that keeps an eye on your coding agents.</Description>
+    <Description>Keep an eye on Claude and Codex from the top of your screen.</Description>
     <Copyright>Copyright 2026 Yves Steinbach</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/yvessteinbach/notch</RepositoryUrl>

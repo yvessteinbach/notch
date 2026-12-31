@@ -64,7 +64,7 @@ internal sealed class Screenshots
         var media = _window.Media;
         media.HasMedia = media.IsPlaying = media.CanSeek = true;
         (media.Title, media.Artist) = ("Late Night Drive", "Sample Band");
-        (media.Cover, media.Accent) = (cover, MediaService.AccentOf(cover));
+        media.Cover = cover;
         (media.Duration, media.Position) = (TimeSpan.FromSeconds(247), TimeSpan.FromSeconds(113));
 
         var soon = DateTimeOffset.Now.AddHours(2);
@@ -88,7 +88,7 @@ internal sealed class Screenshots
         for (var i = 0; i < 50 && _window.Shelf.Items.Any(item => item.Icon == null); i++)
             await Task.Delay(100);
 
-        foreach (var text in new[] { "dotnet publish -c Release", "https://avaloniaui.net/", "#FFB340" })
+        foreach (var text in new[] { "dotnet publish -c Release", "https://avaloniaui.net/", "#A6CDEA" })
             _window.Clips.Add(new() { Text = text });
         _window.Clips.Add(new() { Image = cover });
         _window.Clips.Add(new() { Text = "Thank you for your enquiry. I will send you the quote by Friday." });
@@ -121,11 +121,11 @@ internal sealed class Screenshots
         Shot("home", Page.Home, 250);
         Shot("shelf", Page.Shelf, 274);
         Shot("clipboard", Page.Clipboard, 366);
-        Shot("chat", Page.Chat, 470);
+        Shot("chat", Page.Chat, 700);
         _window.Timer.Toggle();
         Shot("focus", Page.Focus, 236);
         _window.Timer.Reset();
-        Shot("settings", Page.Settings, 422);
+        Shot("settings", Page.Settings, 678);
         Board(("claude", new(0, 0, 2, 1)), ("chatgpt", new(0, 1, 2, 1)), ("date", new(2, 0, 1, 2)));
         Shot("widgets-agents", Page.Home, 250);
         Board(("date", new(0, 0, 2, 2)), ("focus", new(2, 0, 1, 1)), ("claude", new(2, 1, 1, 1)));
@@ -182,7 +182,7 @@ internal sealed class Screenshots
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Dispatcher.UIThread.RunJobs();
-            Picture.Save(_window, new(_window.Width, 470), Path.Combine(_folder, "frames", $"{_frame++:0000}.png"));
+            Picture.Save(_window, new(_window.Width, 700), Path.Combine(_folder, "frames", $"{_frame++:0000}.png"));
         }
     }
 }

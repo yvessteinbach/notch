@@ -22,12 +22,12 @@ internal sealed partial class SelfTest
         var cover = Picture.Cover();
         cover.Save(pic, new PngBitmapEncoderOptions());
         Shot("01-idle");
-        var (mk, accent) = (_window.Media, _window.Media.Accent);
-        (mk.HasMedia, mk.IsPlaying, mk.Cover, mk.Accent) = (true, true, cover, MediaService.AccentOf(cover));
+        var mk = _window.Media;
+        (mk.HasMedia, mk.IsPlaying, mk.Cover) = (true, true, cover);
         for (var i = 0; i < 12; i++)
             _window.WaveForTest.Push(0.6);
         Shot("01b-music-collapsed");
-        (mk.HasMedia, mk.IsPlaying, mk.Cover, mk.Accent) = (false, false, null, accent);
+        (mk.HasMedia, mk.IsPlaying, mk.Cover) = (false, false, null);
         // Drag in, as from Explorer
         _window.Open(Page.Home);
         Settle();
@@ -92,14 +92,14 @@ internal sealed partial class SelfTest
                 "dotnet publish -c Release",
                 "https://avaloniaui.net/",
                 "Hello,\r\n\r\nthank you for your enquiry. I will send you the quote by Friday, so you can discuss it with your team.",
-                "#FFB340",
+                "#A6CDEA",
             }
         )
             _window.Clips.Add(new() { Text = t });
         _window.Clips.Add(new() { Image = cover });
         _window.Clips.Add(new() { Files = [a, pic] });
-        _window.Clips.Add(new() { Text = "#FFB340" });
-        Check("Clipboard: duplicates move to the top", _window.Clips.Items.Count == 6 && _window.Clips.Items[0].Text == "#FFB340");
+        _window.Clips.Add(new() { Text = "#A6CDEA" });
+        Check("Clipboard: duplicates move to the top", _window.Clips.Items.Count == 6 && _window.Clips.Items[0].Text == "#A6CDEA");
         Shot("06-clipboard");
         for (var i = 0; i < 80; i++)
             _window.Clips.Add(new() { Text = "n" + i });
@@ -155,7 +155,6 @@ internal sealed partial class SelfTest
         m.Title = "A Song With a Rather Long Title";
         m.Artist = "Sample Band";
         m.Cover = cover;
-        m.Accent = MediaService.AccentOf(cover);
         m.Duration = TimeSpan.FromSeconds(247);
         m.Position = TimeSpan.FromSeconds(92);
         _window.Open(Page.Home);

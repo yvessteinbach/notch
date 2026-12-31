@@ -10,11 +10,13 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        var restoreLogin = false;
         // Started by an update: the previous version has to quit first, otherwise there would be two.
         if (args is ["--updated", var previous, .. var rest])
         {
             WaitFor(previous);
-            args = rest;
+            restoreLogin = rest is ["--restore-login", ..];
+            args = restoreLogin ? rest[1..] : rest;
         }
         var test = args is ["--selftest" or "--screenshots", ..];
         // With its own data folder, a second Notch runs independently of the first. Handy for trying things out.
@@ -33,6 +35,17 @@ internal static class Program
         {
             Updates.Arguments = args;
             Updates.CleanUp();
+            if (restoreLogin)
+            {
+                try
+                {
+                    Platform.Current.Autostart = true;
+                }
+                catch (Exception e)
+                {
+                    Log.Write("Updating login item", e);
+                }
+            }
         }
         return Build(test).StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
     }

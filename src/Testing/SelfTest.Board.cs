@@ -215,14 +215,13 @@ internal sealed partial class SelfTest
         SampleLimits();
         var m = _window.Media;
         var cover = Picture.Cover();
-        (m.HasMedia, m.IsPlaying, m.CanSeek, m.Title, m.Artist, m.Cover, m.Accent, m.Duration, m.Position) = (
+        (m.HasMedia, m.IsPlaying, m.CanSeek, m.Title, m.Artist, m.Cover, m.Duration, m.Position) = (
             true,
             true,
             true,
             "A Song With a Rather Long Title",
             "Sample Band",
             cover,
-            MediaService.AccentOf(cover),
             TimeSpan.FromSeconds(247),
             TimeSpan.FromSeconds(92)
         );

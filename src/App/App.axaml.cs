@@ -10,6 +10,7 @@ namespace Notch;
 
 internal sealed partial class App : Application
 {
+    public static Color BrandColor { get; } = Color.FromRgb(0xA6, 0xCD, 0xEA);
     TrayIcon? _tray;
 
     public override void Initialize()

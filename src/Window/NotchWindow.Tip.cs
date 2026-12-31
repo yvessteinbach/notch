@@ -211,7 +211,7 @@ internal sealed partial class NotchWindow
         foreach (var r in runs.Take(most))
         {
             var waiting = r.State == RunState.Waiting;
-            var line = Line(r.Name, waiting ? T("Waiting") : T("Working"), waiting ? Res("Amber") : Green, false);
+            var line = Line(r.Name, waiting ? T("Waiting") : T("Working"), waiting ? Res("Brand") : Green, false);
             line.Margin = new(0, 8, 0, 0);
             list.Children.Add(line);
         }

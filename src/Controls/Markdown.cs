@@ -13,7 +13,7 @@ internal static partial class Markdown
     internal static readonly FontFamily Mono = new("Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace");
     static readonly IBrush CodeBack = Solid(0x1B, 0x1B, 0x1D),
         InlineBack = Solid(0x2A, 0x2A, 0x2D),
-        LinkInk = Solid(0xFF, 0xB3, 0x40);
+        LinkInk = new ImmutableSolidColorBrush(App.BrandColor);
 
     static IBrush Solid(byte r, byte g, byte b) => new ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
 

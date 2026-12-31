@@ -133,9 +133,13 @@ public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude"
                 """{"disableAllHooks":true}""",
             ],
             [Control("initialize"), Control("get_usage")],
-            j => Str(j, "type") == "control_response" && Str(j.GetProperty("response"), "request_id") == "get_usage"
+            j => ReplyTo(j, "get_usage"),
+            j => ReplyTo(j, "initialize")
         );
         return answer is { } a ? ParseLimits(a) : null;
+
+        static bool ReplyTo(JsonElement j, string id) =>
+            Str(j, "type") == "control_response" && Has(j, "response", out var response) && Str(response, "request_id") == id;
 
         static object Control(string what) =>
             new
@@ -148,14 +152,23 @@ public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude"
 
     internal static Limits? ParseLimits(JsonElement j)
     {
-        if (!Has(j.GetProperty("response"), "response", out var r) || !Has(r, "rate_limits", out var all))
+        if (!Has(j, "response", out var envelope) || !Has(envelope, "response", out var r))
             return null;
-        return new(One("five_hour"), One("seven_day"));
+        // Some CLI responses contain only one window. Missing usage is different from zero usage.
+        var all = Has(r, "rate_limits", out var limits) ? limits : r;
+        var session = One("five_hour");
+        var week = One("seven_day");
+        return session == null && week == null ? null : new(session, week);
 
-        Limit? One(string name) =>
-            !Has(all, name, out var l)
-                ? null
-                : new(Number(l, "utilization") / 100, DateTimeOffset.TryParse(Str(l, "resets_at"), out var at) ? at : null);
+        Limit? One(string name)
+        {
+            if (!Has(all, name, out var window))
+                return null;
+            if (!window.TryGetProperty("utilization_precise", out var value) || value.ValueKind != JsonValueKind.Number)
+                if (!window.TryGetProperty("utilization", out value) || value.ValueKind != JsonValueKind.Number)
+                    return null;
+            return new(value.GetDouble() / 100, DateTimeOffset.TryParse(Str(window, "resets_at"), out var at) ? at : null);
+        }
     }
 
     /// <summary>Every Claude session keeps a small file with its state.</summary>

@@ -310,51 +310,82 @@ internal sealed class MacPlatform : UnixPlatform
         }
     }
 
-    /// <summary>The app around the program. Null when started without one, or from the read-only place macOS runs apps from that were never moved.</summary>
     static string? Bundle =>
-        Environment.ProcessPath is { } p
-        && p.IndexOf(".app/Contents/MacOS/", StringComparison.Ordinal) is > 0 and var end
-        && !p.Contains("/AppTranslocation/")
-            ? p[..(end + 4)]
+        Environment.ProcessPath is { } path && path.EndsWith(".app/Contents/MacOS/Notch", StringComparison.Ordinal)
+            ? path[..^"/Contents/MacOS/Notch".Length]
             : null;
 
+    public override string? InstallLocation => Bundle == null ? null : Path.Combine(Home, "Applications", "Notch.app");
+    public override bool IsInstalled =>
+        Bundle is { } app
+        && (
+            app.StartsWith("/Applications/", StringComparison.Ordinal) || app.StartsWith($"{Home}/Applications/", StringComparison.Ordinal)
+        );
+
+    public override void InstallCopy(string[] arguments) => Deploy(Bundle!, InstallLocation!, false, app => LaunchCopy(app, arguments));
+
+    // A translocated copy runs from a read-only mount. Install it first.
     public override string? UpdatePackage =>
-        Bundle == null ? null
+        Bundle == null || Bundle.Contains("/AppTranslocation/") ? null
         : RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "Notch-macos-arm64.zip"
         : "Notch-macos-x64.zip";
 
-    public override void InstallUpdate(string package, string[] arguments)
+    public override void InstallUpdate(string package, string[] arguments) =>
+        Deploy(Unpack(package), Bundle!, true, app => LaunchCopy(app, arguments));
+
+    internal static string Unpack(string package)
     {
-        var app = Bundle!;
-        string files = package + "-files",
-            next = app + ".new",
-            old = app + ".old";
-        // Unlike .NET, ditto keeps the attributes that hold part of the signature.
+        var files = package + "-files";
         Run("/usr/bin/ditto", "-x", "-k", package, files);
-        Updates.Discard(next);
-        Updates.Discard(old);
+        return Path.Combine(files, "Notch.app");
+    }
+
+    static void LaunchCopy(string app, string[] arguments) => Run("/usr/bin/open", ["-n", app, "--args", .. arguments]);
+
+    internal static void Deploy(string source, string destination, bool replace, Action<string> launch)
+    {
+        var parent = Path.GetDirectoryName(destination)!;
+        Directory.CreateDirectory(parent);
+        // Stage on the destination volume. Keep the old bundle until the replacement launches.
+        var stage = Path.Combine(parent, $".notch-{Guid.NewGuid():N}");
+        var next = Path.Combine(stage, "Notch.app");
+        var old = Path.Combine(stage, "Previous.app");
+        Directory.CreateDirectory(stage);
         try
         {
-            // First next to the app, because only within one disk can it be swapped in a single step.
-            Run("/usr/bin/ditto", Path.Combine(files, "Notch.app"), next);
-            Run("/usr/bin/codesign", "--verify", "--deep", next);
-            Directory.Move(app, old);
+            Run("/usr/bin/ditto", source, next);
+            Run("/usr/bin/codesign", "--verify", "--deep", "--strict", next);
+            if (!File.Exists(Path.Combine(next, "Contents", "MacOS", "Notch")))
+                throw new InvalidDataException("Missing Notch executable");
+            if (replace)
+                Directory.Move(destination, old);
             try
             {
-                Directory.Move(next, app);
+                Directory.Move(next, destination);
+                try
+                {
+                    launch(destination);
+                }
+                catch
+                {
+                    Directory.Move(destination, next);
+                    throw;
+                }
             }
             catch
             {
-                Directory.Move(old, app);
+                if (replace)
+                    Directory.Move(old, destination);
                 throw;
             }
+            Updates.Discard(old);
         }
         finally
         {
-            Updates.Discard(next);
+            // Keep the backup if restoring it failed.
+            if (!Directory.Exists(old))
+                Updates.Discard(stage);
         }
-        Updates.Discard(old);
-        Run("/usr/bin/open", ["-n", app, "--args", .. arguments]);
     }
 
     static void Run(string file, params string[] arguments)

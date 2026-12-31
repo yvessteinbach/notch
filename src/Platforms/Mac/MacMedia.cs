@@ -66,7 +66,7 @@ internal sealed class MacMedia : MediaService
             var first = _track == "";
             _track = track;
             if (changed)
-                (Cover, Accent) = (null, DefaultAccent);
+                Cover = null;
             RaiseChanged();
             if (!changed)
                 return;

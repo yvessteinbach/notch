@@ -117,7 +117,6 @@ internal sealed class WindowsMedia : MediaService
             if (isNew)
             {
                 Cover = null;
-                Accent = DefaultAccent;
             }
             RaiseChanged();
 

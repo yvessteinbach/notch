@@ -1,19 +1,12 @@
 <Window x:Class="Notch.NotchWindow" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="using:Notch" x:ClassModifier="internal"
-        Title="Notch" Width="760" Height="480" WindowDecorations="None" TransparencyLevelHint="Transparent" Background="{x:Null}"
+        Title="Notch" Width="760" Height="800" WindowDecorations="None" TransparencyLevelHint="Transparent" Background="{x:Null}"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" CanResize="False" DragDrop.AllowDrop="True" TextOptions.TextRenderingMode="Antialias"
         FontFamily="{DynamicResource Ui}" FontSize="13" Foreground="{StaticResource Ink}">
   <Window.Styles>
-    <!-- Shelf tiles and clipboard rows: the remove button only appears on hover. -->
     <Style Selector="Grid.tile > Border.back"><Setter Property="Background" Value="{StaticResource Raised}"/><Setter Property="BorderBrush" Value="Transparent"/></Style>
-    <Style Selector="Grid.tile > Border.back.on"><Setter Property="BorderBrush" Value="{StaticResource Amber}"/></Style>
-    <Style Selector="Grid.tile:pointerover > Border.back"><Setter Property="Background" Value="{StaticResource Hover}"/></Style>
-    <Style Selector="Button.x"><Setter Property="IsVisible" Value="False"/></Style>
-    <Style Selector="Grid.tile:pointerover > Button.x"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="Grid.tile > Border.back.on"><Setter Property="BorderBrush" Value="{StaticResource Brand}"/></Style>
     <Style Selector="Border.row"><Setter Property="Background" Value="Transparent"/></Style>
-    <Style Selector="Border.row:pointerover"><Setter Property="Background" Value="{StaticResource Raised}"/></Style>
-    <Style Selector="Border.row:pointerover Button.x"><Setter Property="IsVisible" Value="True"/></Style>
-    <Style Selector="Border.row:pointerover TextBlock.time"><Setter Property="IsVisible" Value="False"/></Style>
   </Window.Styles>
   <Grid x:Name="Stage">
     <l:NotchFrame x:Name="Shape" IsHitTestVisible="False"/>
@@ -22,9 +15,9 @@
       <!-- ===== Collapsed ===== -->
       <Grid x:Name="Live" HorizontalAlignment="Center" VerticalAlignment="Top" Height="34" IsHitTestVisible="False" Opacity="0">
         <Border x:Name="LiveCover" Width="22" Height="22" CornerRadius="6" HorizontalAlignment="Left" Margin="8,0,0,0"/>
-        <l:Icon x:Name="LiveIcon"  FontSize="14" Foreground="{StaticResource Amber}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0"/>
+        <l:Icon x:Name="LiveIcon"  FontSize="14" Foreground="{StaticResource Brand}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0"/>
         <TextBlock x:Name="LiveText" FontSize="12.5" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="42,0,48,1" TextTrimming="CharacterEllipsis"/>
-        <TextBlock x:Name="LiveTime" FontSize="13" FontWeight="SemiBold" FontFeatures="tnum" Foreground="{StaticResource Amber}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,1"/>
+        <TextBlock x:Name="LiveTime" FontSize="13" FontWeight="SemiBold" FontFeatures="tnum" Foreground="{StaticResource Brand}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,1"/>
         <Grid x:Name="LiveBar" Width="142" Height="5" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="42,0,0,0">
           <Border CornerRadius="2.5" Background="{StaticResource Hover}"/>
           <Border x:Name="LiveBarFill" CornerRadius="2.5" HorizontalAlignment="Left" Width="0"/>
@@ -56,7 +49,7 @@
         </StackPanel>
 
         <Button x:Name="Gear" Theme="{StaticResource IconButton}" Content="&#xE713;" FontSize="14" Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,18,0" Click="OnSettings" AutomationProperties.Name="{l:Tr 'Settings'}"/>
-        <Button x:Name="EditDone" Theme="{StaticResource TextButton}" Content="{l:Tr 'Done'}" Background="{StaticResource Amber}" Foreground="#1A1200" FontWeight="SemiBold" Height="28" Padding="16,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,24,0" IsVisible="False" Click="OnEditDone"/>
+        <Button x:Name="EditDone" Theme="{StaticResource TextButton}" Content="{l:Tr 'Done'}" Background="{StaticResource Brand}" Foreground="#091722" FontWeight="SemiBold" Height="28" Padding="16,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,24,0" IsVisible="False" Click="OnEditDone"/>
 
         <!-- Home -->
         <Grid x:Name="HomePage" Grid.Row="1" Margin="24,8,24,22">
@@ -138,11 +131,11 @@
               <ItemsControl.ItemTemplate><DataTemplate x:DataType="l:ClipItem">
                 <Border Classes="row" Height="40" CornerRadius="10" Cursor="Hand" PointerReleased="OnClipClick">
                   <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/><ColumnDefinition Width="86"/></Grid.ColumnDefinitions>
                     <l:Icon Code="{Binding Glyph}" IsVisible="{Binding ShowGlyph}" FontSize="15" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Border Width="34" Height="26" CornerRadius="5" ClipToBounds="True" IsVisible="{Binding IsImage}"><Image Source="{Binding Image}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                     <TextBlock Grid.Column="1" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                    <TextBlock Classes="time" Grid.Column="2" Text="{Binding Time}" FontSize="11.5" Foreground="{StaticResource Faint}" FontFeatures="tnum" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <TextBlock Classes="time" Grid.Column="2" Text="{Binding Time}" FontSize="11.5" Foreground="{StaticResource Faint}" FontFeatures="tnum" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,40,0"/>
                     <Button Classes="x" Grid.Column="2" Theme="{StaticResource IconButton}" Content="&#xE711;" FontSize="10" Width="28" Height="28" HorizontalAlignment="Right" Margin="0,0,8,0" Click="OnClipRemove" AutomationProperties.Name="{l:Tr 'Remove from history'}"/>
                   </Grid>
                 </Border>
@@ -161,13 +154,13 @@
             <TextBlock x:Name="FocusTime" FontFamily="{DynamicResource Display}" FontSize="58" FontWeight="SemiBold" FontFeatures="tnum" VerticalAlignment="Center" Margin="-2,-6,0,0"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
               <Button x:Name="FocusReset" Theme="{StaticResource TextButton}" Content="{l:Tr 'Reset'}" Click="OnFocusReset" Margin="0,0,8,0" Height="36"/>
-              <Button x:Name="FocusToggle" Theme="{StaticResource TextButton}" Background="{StaticResource Amber}" Foreground="#1A1200" FontWeight="SemiBold" Padding="22,0" Height="36" Click="OnFocusToggle"/>
+              <Button x:Name="FocusToggle" Theme="{StaticResource TextButton}" Background="{StaticResource Brand}" Foreground="#091722" FontWeight="SemiBold" Padding="22,0" Height="36" Click="OnFocusToggle"/>
             </StackPanel>
           </Grid>
           <StackPanel VerticalAlignment="Bottom">
             <Grid Height="4" Margin="0,0,0,16">
               <Border CornerRadius="2" Background="{StaticResource Hover}"/>
-              <Border x:Name="FocusFill" CornerRadius="2" Background="{StaticResource Amber}" HorizontalAlignment="Left" Width="0"/>
+              <Border x:Name="FocusFill" CornerRadius="2" Background="{StaticResource Brand}" HorizontalAlignment="Left" Width="0"/>
             </Grid>
             <StackPanel x:Name="Presets" Orientation="Horizontal"/>
           </StackPanel>
@@ -193,6 +186,23 @@
             </StackPanel>
           </ScrollViewer>
         </Grid>
+
+      </Grid>
+    </Grid>
+
+    <Border x:Name="FlyoutCard" Width="640" VerticalAlignment="Top" HorizontalAlignment="Center"
+            CornerRadius="28" Background="#09090B" BorderBrush="#38383C" BorderThickness="1"
+            IsVisible="False" ClipToBounds="True" RenderTransformOrigin="50%,0%">
+      <Grid x:Name="CardContent" RowDefinitions="50,*">
+        <StackPanel Orientation="Horizontal" Spacing="16" Margin="24,0,60,0" VerticalAlignment="Center">
+          <TextBlock x:Name="FlyoutTitle" FontSize="15" FontWeight="SemiBold"/>
+          <TextBlock x:Name="UsageText" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
+                     MaxWidth="350" TextTrimming="CharacterEllipsis" FontFeatures="tnum"/>
+          <Button x:Name="RetryUsage" Theme="{StaticResource QuietButton}" Content="{l:Tr 'Retry'}" Click="OnRetryUsage" IsVisible="False"/>
+        </StackPanel>
+        <Button x:Name="CloseCard" Theme="{StaticResource IconButton}" Content="&#xE711;" FontSize="12"
+                Width="28" Height="28" HorizontalAlignment="Right" Margin="0,0,17,0" VerticalAlignment="Center"
+                Background="{StaticResource Raised}" Click="OnCloseCard" AutomationProperties.Name="{l:Tr 'Close'}"/>
 
         <!-- Claude and ChatGPT -->
         <Grid x:Name="ChatPage" Grid.Row="1" Margin="24,4,24,14" IsVisible="False">
@@ -224,11 +234,18 @@
         </Grid>
 
         <!-- Settings -->
-        <StackPanel x:Name="SettingsPage" Grid.Row="1" Margin="24,2,24,16" IsVisible="False">
-          <StackPanel x:Name="SettingsList"/>
-        </StackPanel>
+        <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Margin="24,0,24,14" IsVisible="False">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,8">
+              <RadioButton x:Name="GeneralSection" Theme="{StaticResource Segment}" Content="{l:Tr 'General'}" GroupName="section" IsChecked="True"/>
+              <RadioButton x:Name="LayoutSection" Theme="{StaticResource Segment}" Content="{l:Tr 'Tabs and widgets'}" GroupName="section"/>
+            </StackPanel>
+            <StackPanel x:Name="SettingsList"/>
+            <StackPanel x:Name="LayoutList" IsVisible="False"/>
+          </StackPanel>
+        </ScrollViewer>
       </Grid>
-    </Grid>
+    </Border>
     <!-- ===== What the pointer rests on ===== -->
     <Canvas IsHitTestVisible="False">
       <Border x:Name="TipCard" Background="#000000" BorderBrush="#343438" BorderThickness="1" Opacity="0" IsVisible="False"/>

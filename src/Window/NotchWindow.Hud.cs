@@ -59,7 +59,7 @@ internal sealed partial class NotchWindow
         HudText.Text = h.Text;
         HudText.IsVisible = h.Level == null;
         HudTrack.IsVisible = h.Level != null;
-        HudFill.Background = Res(h.Dim ? "Faint" : "Ink");
+        HudFill.Background = Res(h.Dim ? "Faint" : "Brand");
         HudValue.Text = h.Value;
         HudValue.Foreground = Res(h.Dim ? "Muted" : "Ink");
         HudValue.IsVisible = !(h.Value == "");
@@ -79,7 +79,7 @@ internal sealed partial class NotchWindow
         if (h.Level is { } level)
         {
             LiveBar.IsVisible = true;
-            LiveBarFill.Background = Res(h.Dim ? "Faint" : "Ink");
+            LiveBarFill.Background = Res(h.Dim ? "Faint" : "Brand");
             Slide(LiveBarFill, level * HudBar);
             return 42 + HudBar + 50;
         }

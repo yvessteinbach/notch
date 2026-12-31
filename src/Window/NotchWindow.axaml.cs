@@ -25,7 +25,7 @@ internal enum Page
 internal sealed partial class NotchWindow : Window
 {
     internal const double LiveHeight = 34;
-    static readonly double[] PageHeight = [220, 244, 336, 206, 336, 440, 392];
+    static readonly double[] PageHeight = [220, 244, 336, 206, 336, 440, 432];
 
     readonly Settings _settings;
     static readonly Platform Os = Platform.Current;
@@ -98,7 +98,7 @@ internal sealed partial class NotchWindow : Window
                 ShowToast("", $"{Media.Title}  ·  {Media.Artist}".TrimEnd(' ', '·'), 3);
         };
         Timer.Changed += RefreshFocus;
-        InitTip();
+        // Skip InitTip while hover cards are disabled.
         InitChat();
         InitWidgets();
         InitHud();
@@ -135,7 +135,7 @@ internal sealed partial class NotchWindow : Window
         AddHandler(DragDrop.DragOverEvent, OnDrag);
         AddHandler(DragDrop.DropEvent, OnDrop);
 
-        HomeTab.IsChecked = true;
+        Select(VisibleTab(Page.Home));
         Refresh();
         _w.Snap();
         _h.Snap();
@@ -148,7 +148,7 @@ internal sealed partial class NotchWindow : Window
 
     void ApplyCutout()
     {
-        Height = 480 + Cutout.Height;
+        Height = 800 + Cutout.Height;
         Full.Margin = new(0, Cutout.Height, 0, 0);
     }
 
@@ -196,8 +196,8 @@ internal sealed partial class NotchWindow : Window
         {
             Cutout = Os.Cutout;
             ApplyCutout();
-            UpdateNotch();
         }
+        UpdateNotch();
         Os.Place(this);
         UpdateInputArea(false);
     }
@@ -254,7 +254,7 @@ internal sealed partial class NotchWindow : Window
                 Os.KeepOnTop();
             if (_open)
                 RefreshClock();
-            if (_open && _page == Page.Home && _ticks % 20 == 0)
+            if (_open && _basePage == Page.Home && _ticks % 20 == 0)
                 RefreshWidgets();
         }
         SampleSystem();
@@ -262,14 +262,14 @@ internal sealed partial class NotchWindow : Window
             SampleAgents();
         if (_hidden || _ownDrag || _dialog)
             return;
-        if (_open && _page == Page.Home && Media.HasMedia && !_seeking)
+        if (_open && _basePage == Page.Home && Media.HasMedia && !_seeking)
             RefreshProgress();
 
         var (p, down) = Os.Pointer(this);
         var now = Environment.TickCount64;
         double cx = Width / 2,
             half = _w.Value / 2;
-        var inside = p.Y >= -2 && p.Y <= _h.Value + 4 && Math.Abs(p.X - cx) <= half + 6;
+        var inside = p.Y >= -2 && p.Y <= InputHeight + 4 && Math.Abs(p.X - cx) <= half + 6;
         if (down && !_wasDown)
             _pressInside = inside;
         var pressed = down && !_wasDown;
@@ -282,7 +282,7 @@ internal sealed partial class NotchWindow : Window
                 _pinned = false;
                 _outsideSince = 0;
             }
-            else if (_pinned || NeedsKeys)
+            else if (_pinned || NeedsKeys || CardOpen)
             {
                 if (pressed)
                     Collapse();
@@ -309,7 +309,7 @@ internal sealed partial class NotchWindow : Window
             if (_insideSince == 0)
                 _insideSince = now;
             if (now - _insideSince > 140)
-                Open(HoverPage());
+                Open(VisibleTab(_basePage));
         }
         else
             _insideSince = 0;
@@ -332,7 +332,7 @@ internal sealed partial class NotchWindow : Window
     {
         if (_hidden)
             return;
-        Open(page);
+        Open(page == Page.Home ? VisibleTab(page) : page);
         _pinned = true;
     }
 
@@ -390,7 +390,7 @@ internal sealed partial class NotchWindow : Window
         var live = false;
 
         LiveCover.IsVisible = LiveIcon.IsVisible = LiveText.IsVisible = LiveTime.IsVisible = LiveWave.IsVisible = LiveBar.IsVisible = false;
-        LiveIcon.Foreground = LiveTime.Foreground = Res("Amber");
+        LiveIcon.Foreground = LiveTime.Foreground = Res("Brand");
         if (_hint)
         {
             (w, h, live) = (160, 44, true);
@@ -445,7 +445,8 @@ internal sealed partial class NotchWindow : Window
         }
 
         if (_open)
-            (w, h) = (640, (Full.Height = HeightOf(_page ?? Page.Home)) + Cutout.Height);
+            (w, h) = (640, (Full.Height = HeightOf(_basePage)) + Cutout.Height);
+        UpdateCard();
         Fade(Live, live && !_open);
         Fade(Full, _open);
         if (LiveWave.IsVisible && !_open && !_hidden && Media.IsPlaying)
@@ -517,6 +518,12 @@ internal sealed partial class NotchWindow : Window
         // Extra room for the curved corners and the overshoot of the spring.
         double w = (moving ? Math.Max(_w.Value, _w.Target) : _w.Target) + 48,
             h = (moving ? Math.Max(_h.Value, _h.Target) : _h.Target) + (moving ? 12 : 2);
+        // The Windows input region also clips drawing, including the closing animation.
+        if (FlyoutCard.IsVisible)
+        {
+            w = Math.Max(w, FlyoutCard.Width + 24);
+            h = Math.Max(h, FlyoutCard.Margin.Top + FlyoutCard.Height + 12);
+        }
         var area = new Rect((Width - w) / 2, 0, w, h);
         Os.SetInputArea(this, TipArea is { } tip ? area.Union(tip) : area);
     }
@@ -568,7 +575,7 @@ internal sealed partial class NotchWindow : Window
 
     void OnTab(object? s, RoutedEventArgs e)
     {
-        if (s is RadioButton { IsChecked: true })
+        if (!_updatingTabs && s is RadioButton { IsChecked: true })
             Select(
                 s == ShelfTab ? Page.Shelf
                 : s == ClipboardTab ? Page.Clipboard
@@ -583,14 +590,14 @@ internal sealed partial class NotchWindow : Window
             return;
         _page = page;
         ForgetTip();
-        RadioButton[] tabs = [HomeTab, ShelfTab, ClipboardTab, FocusTab];
-        for (var i = 0; i < tabs.Length; i++)
-            tabs[i].IsChecked = i == (int)page;
-        Control[] pages = [HomePage, ShelfPage, ClipboardPage, FocusPage, PickerPage, ChatPage, SettingsPage];
-        for (var i = 0; i < pages.Length; i++)
-            pages[i].IsVisible = i == (int)page;
-        var shown = pages[(int)page];
-        Anim.Run(this, shown, "fade", 0, 1, 160, v => shown.Opacity = v, ease: x => x);
+        if (page is not (Page.Chat or Page.Settings))
+            _basePage = page;
+        else if (_basePage == Page.Picker || page == Page.Chat)
+            _basePage = VisibleTab(Page.Home);
+        ShowTabs();
+        ShowPages();
+        if (page == Page.Settings)
+            BuildLayout();
         if (page != Page.Home && page != Page.Picker)
             EditMode(false);
         Gear.Foreground = Res(page == Page.Settings ? "Ink" : "Muted");
@@ -598,6 +605,19 @@ internal sealed partial class NotchWindow : Window
         if (_open)
             UpdateTyping();
         UpdateNotch();
+    }
+
+    void ShowPages()
+    {
+        Control[] pages = [HomePage, ShelfPage, ClipboardPage, FocusPage, PickerPage, ChatPage, SettingsPage];
+        for (var i = 0; i < pages.Length; i++)
+        {
+            var shown = pages[i];
+            var visible = i == (int)_basePage || i == (int?)_page;
+            if (visible && !shown.IsVisible)
+                Anim.Run(this, shown, "fade", 0, 1, 160, v => shown.Opacity = v, ease: x => x);
+            shown.IsVisible = visible;
+        }
     }
 
     void RefreshClock()
@@ -610,7 +630,7 @@ internal sealed partial class NotchWindow : Window
     void RefreshMedia()
     {
         var m = Media;
-        var accent = new SolidColorBrush(m.Accent);
+        var accent = Res("Brand");
         ProgressFill.Background = accent;
         LiveWave.Fill = accent;
         SongTitle.Text = m.HasMedia ? m.Title : T("Nothing playing");

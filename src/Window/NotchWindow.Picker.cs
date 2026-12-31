@@ -102,16 +102,6 @@ internal sealed partial class NotchWindow
         };
         // Only if there was no room for the whole name.
         Tip.SetContent(tile, () => label.TextLayout.TextLines.Any(l => l.HasCollapsed) ? name : null);
-        tile.PointerEntered += (_, _) =>
-        {
-            back.Background = Res("Hover");
-            label.Foreground = Res("Ink");
-        };
-        tile.PointerExited += (_, _) =>
-        {
-            back.Background = Res("Raised");
-            label.Foreground = Res("Muted");
-        };
         tile.PointerReleased += (_, e) =>
         {
             if (e.InitialPressMouseButton == MouseButton.Left && Over(tile, e))

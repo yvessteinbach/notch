@@ -9,7 +9,7 @@ namespace Notch;
 public sealed class BatteryIcon : Control
 {
     static readonly IBrush Green = Solid(0x32, 0xD1, 0x5B),
-        Orange = Solid(0xFF, 0x9F, 0x0A),
+        Saver = new ImmutableSolidColorBrush(App.BrandColor),
         Red = Solid(0xFF, 0x45, 0x3A),
         Frame = Solid(0x7C, 0x7C, 0x82);
     static readonly IPen Outline = new Pen(Frame, 1).ToImmutable(),
@@ -21,7 +21,7 @@ public sealed class BatteryIcon : Control
 
     internal static IBrush ColorOf(double level, bool saver) =>
         level < 0.1 ? Red
-        : saver ? Orange
+        : saver ? Saver
         : Green;
 
     public void Refresh()

@@ -107,7 +107,7 @@ internal sealed class LinuxMedia : MediaService
             && seek.GetBool();
         SetPosition(position, DateTimeOffset.UtcNow);
         if (changed)
-            (Cover, Accent) = (null, DefaultAccent);
+            Cover = null;
         RaiseChanged();
         if (!changed)
             return;

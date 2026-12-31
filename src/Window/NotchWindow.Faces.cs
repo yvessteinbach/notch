@@ -25,7 +25,7 @@ internal sealed partial class NotchWindow
         return face;
     }
 
-    /// <summary>Logo, status and limits. The small ring shows the 5-hour window, from two tiles up both bars are visible.</summary>
+    /// <summary>Logo, status and limits. The outer ring shows five hours and the inner ring shows the week.</summary>
     Control AgentFace(string id, Dictionary<string, Action> faces, int w, int h)
     {
         var small = w == 1 && h == 1;
@@ -42,7 +42,14 @@ internal sealed partial class NotchWindow
             VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new(0, 0, -3, -3),
         };
-        var logo = small ? Layer(ring, Logo(id, 24)) : Layer(Logo(id, h == 1 ? 30 : 32));
+        var weekly = new Ring
+        {
+            Width = 36,
+            Height = 36,
+            Thickness = 3,
+            Track = Res("Hover"),
+        };
+        var logo = small ? Layer(ring, weekly, Logo(id, 22)) : Layer(Logo(id, h == 1 ? 30 : 32));
         logo.Children.Add(dot);
         if (small)
             dot.Margin = new(0, 0, 1, 1);
@@ -59,13 +66,11 @@ internal sealed partial class NotchWindow
             state.Text = text;
             dot.IsVisible = color != null;
             dot.Background = color;
-            // When the week is almost used up, it matters more than the next few hours.
-            var tight =
-                chat.Limits is { Week: { Now: >= 0.9 } wk } && wk.Now > (chat.Limits.Session?.Now ?? 0)
-                    ? chat.Limits.Week
-                    : chat.Limits?.Session ?? chat.Limits?.Week;
-            ring.Value = tight?.Now ?? 0;
-            ring.Fill = LimitColor(ring.Value, id == "claude" ? Clay : Res("Ink"));
+            ring.Value = chat.Limits?.Session?.Now ?? 0;
+            ring.Fill = LimitColor(ring.Value);
+            weekly.Value = chat.Limits?.Week?.Now ?? 0;
+            weekly.Fill = LimitColor(weekly.Value);
+            weekly.Opacity = 0.7;
             session(chat.Limits?.Session);
             week(chat.Limits?.Week);
         };
@@ -101,9 +106,9 @@ internal sealed partial class NotchWindow
         int waiting = chat.Runs.Count(r => r.State == RunState.Waiting),
             busy = chat.Runs.Count(r => r.State == RunState.Busy);
         if (waiting > 0)
-            return (waiting == 1 ? T("Waiting") : T("{0} waiting", waiting), Res("Amber"));
+            return (waiting == 1 ? T("Waiting") : T("{0} waiting", waiting), Res("Brand"));
         if (chat.Unread)
-            return (brief ? T("Reply") : T("New reply"), Res("Amber"));
+            return (brief ? T("Reply") : T("New reply"), Res("Brand"));
         if (chat.Busy)
             return (brief ? T("Working") : chat.Status, Green);
         if (busy > 0)
@@ -126,10 +131,10 @@ internal sealed partial class NotchWindow
         : at.LocalDateTime.Date == DateTime.Today ? T("until {0}", at.LocalDateTime.ToString("HH:mm"))
         : T("until {0}", at.LocalDateTime.ToString(exact ? "dddd HH:mm" : "ddd", Lang.Culture));
 
-    IBrush LimitColor(double used, IBrush normal) =>
+    IBrush LimitColor(double used) =>
         used >= 0.9 ? Red
-        : used >= 0.75 ? Res("Amber")
-        : normal;
+        : used >= 0.75 ? Res("StrongBlue")
+        : Res("Brand");
 
     (Control Row, Action<Limit?> Set) LimitBar(string label, bool wide, int? width = null)
     {
@@ -139,7 +144,7 @@ internal sealed partial class NotchWindow
             limit =>
             {
                 set(limit?.Now ?? 0);
-                fill.Background = LimitColor(limit?.Now ?? 0, Res("Ink"));
+                fill.Background = LimitColor(limit?.Now ?? 0);
                 if (limit == null)
                     value.Text = "–";
                 name.Text = wide && limit is { } l && ResetText(l) is { } until ? $"{label} {until}" : label;
@@ -150,7 +155,7 @@ internal sealed partial class NotchWindow
     Control DateFace(Dictionary<string, Action> faces, int w, int h)
     {
         var small = w == 1 && h == 1;
-        var day = Text(small ? 11 : 12, FontWeight.SemiBold, "Amber");
+        var day = Text(small ? 11 : 12, FontWeight.SemiBold, "Brand");
         var number = Text(
             small ? 26
                 : h == 1 ? 36
@@ -248,7 +253,7 @@ internal sealed partial class NotchWindow
                     Width = cell,
                     Height = cell,
                     CornerRadius = new(cell / 2),
-                    Background = Res("Amber"),
+                    Background = Res("Brand"),
                 };
                 Grid.SetRow(dot, row);
                 Grid.SetColumn(dot, col);
@@ -262,7 +267,7 @@ internal sealed partial class NotchWindow
             var t = Text(9.5, on ? FontWeight.Bold : FontWeight.Normal, brush);
             t.Text = s;
             if (on)
-                t.Foreground = Solid(0x1A, 0x12, 0x00);
+                t.Foreground = Solid(0x09, 0x17, 0x22);
             Grid.SetRow(t, row);
             Grid.SetColumn(t, col);
             grid.Children.Add(t);
@@ -283,12 +288,12 @@ internal sealed partial class NotchWindow
         {
             time.Text = Timer.Text;
             time.Foreground = Res(
-                Timer.Running ? "Amber"
+                Timer.Running ? "Brand"
                 : Timer.Active ? "Muted"
                 : "Ink"
             );
             ring.Value = Timer.Active ? Timer.Left / Timer.Total : 0;
-            ring.Fill = Res(Timer.Running ? "Amber" : "Muted");
+            ring.Fill = Res(Timer.Running ? "Brand" : "Muted");
             icon.Code = Timer.Running ? "\uE769" : "\uE768";
             state.Text =
                 Timer.Running ? T("until {0}", (DateTime.Now + Timer.Left).ToString("HH:mm"))
@@ -314,7 +319,7 @@ internal sealed partial class NotchWindow
         faces["volume"] = () =>
         {
             ring.Value = Volume.Percent / 100.0;
-            ring.Fill = Res(Volume.Muted ? "Faint" : "Ink");
+            ring.Fill = Res(Volume.Muted ? "Faint" : "Brand");
             icon.Code = VolumeGlyph(Volume.Percent, Volume.Muted);
             icon.Foreground = Res(Volume.Muted ? "Muted" : "Ink");
             percent.Text = Volume.Muted ? T("Muted") : Percent(Volume.Percent);
@@ -554,7 +559,7 @@ internal sealed partial class NotchWindow
                 value.Text = w > 1 ? Percent(v * 100) : Math.Round(v * 100).ToString();
                 used.Width = new(v, GridUnitType.Star);
                 free.Width = new(1 - v, GridUnitType.Star);
-                fill.Background = v > 0.9 ? Red : Res("Ink");
+                fill.Background = v > 0.9 ? Red : Res("Brand");
             },
             name,
             value,

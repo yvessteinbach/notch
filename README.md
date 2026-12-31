@@ -1,119 +1,77 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="" width="96">
+<img src="assets/notch.svg" alt="Notch" width="84">
 
 # Notch
 
-**A Dynamic Island for your desktop that keeps an eye on your coding agents.**
+**Keep an eye on Claude and Codex from the top of your screen.**
 
+[![Download Notch](https://img.shields.io/github/v/release/yvessteinbach/notch?label=Download&color=A6CDEA&labelColor=121B25&style=for-the-badge)](https://github.com/yvessteinbach/notch/releases/latest)
 [![Build](https://github.com/yvessteinbach/notch/actions/workflows/build.yml/badge.svg)](https://github.com/yvessteinbach/notch/actions/workflows/build.yml)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+[![License](https://img.shields.io/badge/License-Apache%202.0-A6CDEA?labelColor=121B25)](LICENSE)
 
-<img src="docs/demo.webp" alt="Notch opens from the top of the screen and shows music, widgets, the file shelf, the clipboard and a chat with Claude" width="760">
+[Install](#install) · [Agent usage](#agent-usage) · [Customize](#customize) · [Privacy](#privacy) · [Build from source](#build-from-source)
+
+<img src="docs/home.png" alt="Notch with music controls, Claude and Codex usage rings, a calendar, a focus timer and system load" width="760">
 
 </div>
 
-Notch lives at the top centre of your screen. It shows your Claude and Codex limits, tells you when a session is done or waiting for you, and handles music, files, clipboard and a focus timer along the way.
+Move your pointer to the **top centre of the screen** to open Notch. Check how much of your agent allowance is left, reply to a chat, or drop files on the shelf. Move away to collapse the panel. Chat and settings open in a separate popup below it, so your widgets stay visible.
 
-> [!NOTE]
-> Notch is at an early stage. Windows 11 is the tested platform. The macOS and Linux versions pass the automatic self-test, but **have not been used on a real desktop yet**. [Feedback is very welcome.](CONTRIBUTING.md)
+## Install
 
-## Features
+Choose a file from the [latest release](https://github.com/yvessteinbach/notch/releases/latest). The installers below are available from **v0.2.0**. For earlier versions, extract the ZIP for your platform.
 
-### Your agents at a glance
+| Platform | Download | First launch |
+|---|---|---|
+| macOS · Apple silicon | `Notch-macos-arm64.dmg` | Drag Notch to Applications, eject the disk image, then open Notch. |
+| macOS · Intel | `Notch-macos-x64.dmg` | Follow the same steps as on Apple silicon. |
+| Windows 11 · x64 | `Notch-windows-x64-Setup.exe` | Quit any running copy, run Setup and launch Notch from Start. |
+| Linux · x64 | `Notch-linux-x64.tar.gz` | Extract the archive and run `Notch`. See [platform differences](#platform-differences) for Wayland. |
 
-<img src="docs/widgets-agents.png" alt="Widgets with the 5-hour and weekly limits of Claude and ChatGPT" width="640">
+Windows Setup installs for your account. You can uninstall it through **Settings → Apps → Installed apps** and keep your settings. On Mac and Windows, ZIPs are also available for portable use and in-app updates.
 
-- See how much of the **5-hour and weekly limits** you have used
-- A **green dot** means a session is working, an **orange dot** that it is waiting for you or has a new reply
-- Rest the pointer on a widget to see when the limits reset and which sessions are running
-- Get a message when a longer task is done or a session needs you, even if you were in full screen
+The Mac build is locally signed and the Windows installer is unsigned. Your operating system may show a warning. Download only from the project’s release page and compare the file’s SHA-256 hash with `SHA256SUMS` before opening it.
 
-### Chat without leaving your app
+**Already using Notch?** Open **Settings → General → Check now**. When a newer version is available, choose **Update and restart**. Notch verifies the package before installing it. If the update fails, choose **Retry** or **Releases** for a manual download.
 
-<img src="docs/chat.png" alt="A chat with Claude inside the notch" width="640">
+## Agent usage
 
-- Click a widget to chat through your installed **Claude or Codex CLI**, with your own login
-- Both conversations run independently, each in a folder you choose
-- **Open in terminal** continues the same conversation in the full CLI
+Install [Claude Code](https://code.claude.com/docs) or the [Codex CLI](https://github.com/openai/codex) and sign in. Each widget uses your existing CLI login. You can use the other features without either CLI.
 
-### Shelf and clipboard
+<img src="docs/widgets-agents.png" alt="Expanded Claude and ChatGPT widgets with separate five-hour and weekly usage bars" width="640">
 
-<img src="docs/shelf.png" alt="Files on the shelf" width="640">
+- The **outer ring** shows five-hour usage. The **inner ring** shows weekly usage. Expand the widget to see both as bars.
+- A **green dot** means a session is working. A **light blue dot** means a session is waiting or has a new reply.
+- Click a widget to see both percentages and chat in the popup. If a usage check fails, click **Retry**.
 
-- **Shelf:** drag files in, drag them out somewhere else later, or pack them into a ZIP
-- **Clipboard:** the last 50 texts, images and files you copied, with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> (<kbd>⌃</kbd><kbd>⌥</kbd><kbd>V</kbd> on a Mac)
+<img src="docs/chat.png" alt="Claude chat with usage percentages in a popup below the home panel" width="640">
 
-### Widgets your way
+Claude and Codex keep separate conversations, drafts and working folders. **Open in terminal** continues the current conversation in the full CLI.
 
-<img src="docs/widgets-edit.png" alt="Moving and resizing widgets" width="640">
+## Customize
 
-- Agents, date, focus timer, battery, volume, system load and **any installed app** in a 3x2 grid
-- Long-press or right-click to move, resize and remove. Larger widgets show more: the date turns into a month calendar, for example
+Open the gear and choose **Tabs and widgets**. Show or hide Home, Shelf, Clipboard and Focus. Keep at least one tab visible. Add widgets to the six-slot grid or choose **Edit widgets** to rearrange them.
 
-### And the rest
+<img src="docs/widgets-edit.png" alt="Editing the widget grid with a larger calendar and resize handles" width="640">
 
-- **Music:** control whatever is playing, with cover and sound wave in the collapsed notch
-- **System displays:** volume, brightness, battery, Caps Lock and audio device changes appear briefly in the notch
-- **Focus:** a timer that stays visible when collapsed
-- English and German
+You can also right-click or long-press a widget to move, resize or remove it. Choose from agent usage, calendar, focus timer, battery, volume, system load and app shortcuts. Settings are available in English and German.
 
-## Installation
+## Everyday tools
 
-Download the file for your system from the [latest release](https://github.com/yvessteinbach/notch/releases/latest), unpack it and start Notch.
+<img src="docs/shelf.png" alt="Files on the shelf with controls for copying and creating a ZIP" width="640">
 
-| System | File |
-|---|---|
-| Windows 11 | `Notch-windows-x64.zip` |
-| Mac with an M chip | `Notch-macos-arm64.zip` |
-| Mac with Intel | `Notch-macos-x64.zip` |
-| Linux (X11, or Wayland through XWayland) | `Notch-linux-x64.tar.gz` |
+- **Shelf** — Drag files in, drag them out later or bundle them into a ZIP.
+- **Clipboard** — Browse up to 50 recent items with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> on Windows or <kbd>⌃</kbd><kbd>⌥</kbd><kbd>V</kbd> on Mac.
+- **Music and focus** — Control playback and keep your timer visible when the panel collapses.
+- **System indicators** — See volume, brightness, battery and audio device changes where supported.
 
-Notch is not signed with a paid certificate, so your system may warn you at the first start:
+<details>
+<summary><b>Watch the demo</b></summary>
 
-- **Windows:** click **More info**, then **Run anyway**.
-- **macOS:** move Notch to Applications and open it. Then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+<img src="docs/demo.webp" alt="A tour of Notch showing playback, widgets, the file shelf, clipboard and chat" width="760">
 
-The agent widgets also need [Claude Code](https://code.claude.com/docs) or the [Codex CLI](https://github.com/openai/codex), installed and signed in.
-
-### Build it yourself
-
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
-
-```sh
-git clone https://github.com/yvessteinbach/notch.git
-cd notch
-```
-
-**Windows 11**
-
-```powershell
-dotnet publish -c Release -f net10.0-windows10.0.19041.0 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist
-dist\Notch.exe
-```
-
-**macOS 12 or later**
-
-```sh
-sh scripts/bundle-mac.sh
-open dist/Notch.app
-```
-
-**Linux** (X11, or Wayland through XWayland)
-
-```sh
-dotnet publish -c Release -f net10.0 -r linux-x64 --self-contained -o dist
-./dist/Notch
-```
-
-Notch looks for new [releases](https://github.com/yvessteinbach/notch/releases) once when it starts and offers them in the settings, where you can also check at any time. One click downloads, checks and installs the new version. On macOS you may have to allow Accessibility again afterwards, because the app is not signed with a developer account.
-
-To update from source instead, quit Notch, run `git pull` and build again.
-
-## Usage
-
-Move the mouse to the **top centre of the screen** to open Notch. Settings are behind the gear icon and in the menu of the tray icon, where you can also quit.
+</details>
 
 ## Platform differences
 
@@ -131,10 +89,10 @@ Move the mouse to the **top centre of the screen** to open Notch. Settings are b
 
 ## Privacy
 
-- **No telemetry, no account.** Notch itself only goes online to download album covers from the address your music player provides, and to ask GitHub for a new version when it starts. You can turn the latter off in the settings.
+- **No telemetry or Notch account.** Notch fetches album covers and checks GitHub for releases. You can disable startup checks. Updates download only when you request them. Agent chats and usage checks run through the installed CLIs.
 - The **clipboard history** stays in memory and is gone when you quit. Anything a password manager marks as private is skipped.
 - The **shelf** only stores links. Originals are never moved or deleted.
-- The **chat** never approves a permission request: whatever your CLI settings do not already allow is declined. In your user folder, Codex can only read.
+- The **chat** declines requests for additional permissions. Your existing CLI permissions still apply. In your user folder, Codex can only read.
 
 <details>
 <summary><b>Where limits and status come from</b></summary>
@@ -150,6 +108,38 @@ Reading them does not use up your limit.
 Some of these are internal and **may change with any CLI update**. Limits or status can then go missing until Notch is adapted. Codex does not record whether it is waiting for approval, so such a session counts as working.
 
 </details>
+
+## Build from source
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```sh
+git clone https://github.com/yvessteinbach/notch.git
+cd notch
+```
+
+**Windows 11**
+
+```powershell
+dotnet publish -c Release -f net10.0-windows10.0.19041.0 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist
+dist\Notch.exe
+```
+
+**macOS 12 or later**
+
+```sh
+sh scripts/bundle-mac.sh
+open dist/Notch.app
+```
+
+**Linux** (X11, or Wayland through XWayland)
+
+```sh
+dotnet publish -c Release -f net10.0 -r linux-x64 --self-contained -o dist
+./dist/Notch
+```
+
+For DMG and Windows Setup builds, see [Build installers locally](CONTRIBUTING.md#build-installers-locally).
 
 ## Contributing
 

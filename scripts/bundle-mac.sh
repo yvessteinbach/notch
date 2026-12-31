@@ -18,10 +18,13 @@ dotnet publish -c Release -f net10.0 -r "osx-$arch" --self-contained -p:DebugTyp
 mkdir -p "$app/Resources"
 mv "$app/MacOS/LICENSE" "$app/MacOS/THIRD_PARTY_LICENSES.md" "$app/Resources/"
 
+cp assets/installer/Notch.icns "$app/Resources/"
+
 cat > "$app/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
+  <key>CFBundleIconFile</key><string>Notch.icns</string>
   <key>CFBundleName</key><string>Notch</string>
   <key>CFBundleIdentifier</key><string>app.notch</string>
   <key>CFBundleExecutable</key><string>Notch</string>

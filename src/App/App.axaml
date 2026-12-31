@@ -6,7 +6,8 @@
     <SolidColorBrush x:Key="Faint" Color="#66666B"/>
     <SolidColorBrush x:Key="Raised" Color="#1B1B1D"/>
     <SolidColorBrush x:Key="Hover" Color="#2A2A2D"/>
-    <SolidColorBrush x:Key="Amber" Color="#FFB340"/>
+    <SolidColorBrush x:Key="StrongBlue" Color="#559FE5"/>
+    <SolidColorBrush x:Key="Brand" Color="{x:Static l:App.BrandColor}"/>
 
     <!-- Round icon button. The content is the code of an icon. -->
     <ControlTheme x:Key="IconButton" TargetType="Button">
@@ -24,7 +25,6 @@
           </Border>
         </ControlTemplate>
       </Setter>
-      <Style Selector="^:pointerover /template/ Border#B"><Setter Property="Background" Value="{StaticResource Hover}"/></Style>
       <Style Selector="^:pressed /template/ Border#B"><Setter Property="Opacity" Value="0.65"/></Style>
       <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.35"/></Style>
     </ControlTheme>
@@ -47,7 +47,6 @@
           </Grid>
         </ControlTemplate>
       </Setter>
-      <Style Selector="^:pointerover /template/ Border#H"><Setter Property="Opacity" Value="0.08"/></Style>
       <Style Selector="^:pressed /template/ Border#H"><Setter Property="Opacity" Value="0.16"/></Style>
       <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
     </ControlTheme>
@@ -65,8 +64,8 @@
     <ControlTheme x:Key="PlainText" TargetType="TextBox">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
-      <Setter Property="SelectionBrush" Value="{StaticResource Amber}"/>
-      <Setter Property="SelectionForegroundBrush" Value="#1A1200"/>
+      <Setter Property="SelectionBrush" Value="{StaticResource Brand}"/>
+      <Setter Property="SelectionForegroundBrush" Value="#091722"/>
       <Setter Property="Cursor" Value="IBeam"/>
       <Setter Property="Template">
         <ControlTemplate>
@@ -95,7 +94,6 @@
           </Border>
         </ControlTemplate>
       </Setter>
-      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
       <Style Selector="^:checked">
         <Setter Property="Foreground" Value="{StaticResource Ink}"/>
         <Style Selector="^ /template/ Border#B"><Setter Property="Background" Value="{StaticResource Hover}"/></Style>
@@ -115,7 +113,6 @@
           </Border>
         </ControlTemplate>
       </Setter>
-      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
       <Style Selector="^:checked">
         <Setter Property="Foreground" Value="{StaticResource Ink}"/>
         <Style Selector="^ /template/ Border#B"><Setter Property="Background" Value="#3A3A3E"/></Style>
@@ -133,8 +130,8 @@
           </Border>
         </ControlTemplate>
       </Setter>
-      <Style Selector="^:checked /template/ Border#B"><Setter Property="Background" Value="{StaticResource Amber}"/></Style>
-      <Style Selector="^:checked /template/ Ellipse#K"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="Fill" Value="#1A1200"/></Style>
+      <Style Selector="^:checked /template/ Border#B"><Setter Property="Background" Value="{StaticResource Brand}"/></Style>
+      <Style Selector="^:checked /template/ Ellipse#K"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="Fill" Value="#091722"/></Style>
     </ControlTheme>
 
     <!-- Slim scroll bar -->

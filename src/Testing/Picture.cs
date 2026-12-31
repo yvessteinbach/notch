@@ -16,7 +16,7 @@ internal static class Picture
         using var all = new RenderTargetBitmap(new((int)area.Width * Scale, (int)area.Height * Scale), new(96 * Scale, 96 * Scale));
         using (var dc = all.CreateDrawingContext())
         {
-            dc.DrawRectangle(Gradient(0xFF6C86A8, 0xFFC9B8A6, new(0.87, 0.5)), null, new Rect(area));
+            dc.DrawRectangle(Gradient(0xFF6C86A8, 0xFFC1D6E6, new(0.87, 0.5)), null, new Rect(area));
             dc.DrawImage(stage, new Rect(area * Scale), new Rect(area));
         }
         all.Save(path, new PngBitmapEncoderOptions());
@@ -28,8 +28,8 @@ internal static class Picture
         using var b = new RenderTargetBitmap(new(300, 300));
         using (var dc = b.CreateDrawingContext())
         {
-            dc.DrawRectangle(Gradient(0xFF1B2A6B, 0xFFE85D4A, new(0.5, 0.87)), null, new Rect(0, 0, 300, 300));
-            dc.DrawEllipse(new SolidColorBrush(0xFFFFC87A), null, new Point(190, 120), 60, 60);
+            dc.DrawRectangle(Gradient(0xFF1B2A6B, 0xFF558CB3, new(0.5, 0.87)), null, new Rect(0, 0, 300, 300));
+            dc.DrawEllipse(new SolidColorBrush(0xFFA6CDEA), null, new Point(190, 120), 60, 60);
         }
         // Through a file, like a real cover.
         var png = new MemoryStream();

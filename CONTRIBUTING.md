@@ -47,6 +47,7 @@ This checks the logic and renders every state to `out` as an image, without open
 | Option | Effect |
 |---|---|
 | `--only NAME,NAME` | Runs some parts only: `shelf`, `clipboard`, `focus`, `music`, `board`, `resize`, `pointer`, `sizes`, `limits`, `chat`, `hud`, `battery`, `language`, `camera`, `updates`, `tips`, `notices`, `unix`, `clis`. Parts use separate folders, so different ones can run at the same time |
+| `--only release` | Run from a packaged build to download and verify the latest public release. On Mac and Windows, the test uses temporary installation paths and never launches downloaded code. |
 | `--claude`, `--chatgpt` | Also holds a real conversation with that CLI. **This uses up some of your limit** |
 | `--drawn-icons` | Draws the icons used on macOS and Linux, on Windows too |
 | `--sound` | Only draws the sound wave from the real audio level. Music has to be playing |
@@ -86,8 +87,16 @@ Then copy the changed pictures from `shots` to `docs`.
 
 ## Releases
 
-Set `<Version>` in `Notch.csproj`, then push a matching tag such as `v0.1.0`. GitHub Actions builds every system and creates a draft release. Once you publish it, Notch finds it the next time it starts.
+Update `RELEASE_NOTES.md` and set `<Version>` in `Notch.csproj`, then push a matching tag such as `v0.2.0`. GitHub Actions tests the release, builds all seven packages and creates a draft with the release notes and `SHA256SUMS`. Once you publish it, Notch finds it the next time it starts.
 
 The names of the files are part of the update: `UpdatePackage` in each platform looks for them, and GitHub provides the checksum. Do not rename them, and do not change what `--updated` does, because older versions start the new one with it.
 
 By contributing you agree that your work is licensed under the [Apache License 2.0](LICENSE).
+
+### Build installers locally
+
+On macOS, install `dmgbuild==1.6.5` in an activated Python virtual environment and run `sh scripts/package-mac.sh arm64` or `sh scripts/package-mac.sh x64`. The script verifies the app signature and disk image.
+
+On Windows, install NSIS 3 and run `./scripts/package-windows.ps1` in PowerShell. Both scripts write the installer and the updater ZIP to `dist/`.
+
+To regenerate application and installer artwork from `assets/notch.svg`, run `swift scripts/branding.swift` from the repository root on macOS. The shared UI accent is `App.BrandColor`.

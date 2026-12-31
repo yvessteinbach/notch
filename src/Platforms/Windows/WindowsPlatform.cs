@@ -286,13 +286,87 @@ internal sealed class WindowsPlatform : Platform
         }
     }
 
-    public override string UpdatePackage => "Notch-windows-x64.zip";
+    // The release is a self-contained single file. Never copy a development host or dotnet.exe.
+    public override string? InstallLocation =>
+        string.Equals(Path.GetFileName(Environment.ProcessPath), "Notch.exe", StringComparison.OrdinalIgnoreCase)
+        && !File.Exists(Path.Combine(AppContext.BaseDirectory, "Notch.dll"))
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Notch")
+            : null;
+
+    public override bool IsInstalled =>
+        InstallLocation != null
+        && string.Equals(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), InstallLocation, StringComparison.OrdinalIgnoreCase);
+
+    public override void InstallCopy(string[] arguments)
+    {
+        var programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs, Environment.SpecialFolderOption.Create);
+        Deploy(
+            InstallLocation!,
+            programs,
+            exe =>
+            {
+                var info = new ProcessStartInfo(exe) { WorkingDirectory = InstallLocation! };
+                foreach (var arg in arguments)
+                    info.ArgumentList.Add(arg);
+                Process.Start(info)!.Dispose();
+            }
+        );
+    }
+
+    internal static void Deploy(string destination, string programs, Action<string> launch)
+    {
+        var shortcut = Path.Combine(programs, "Notch.lnk");
+        var exe = Path.Combine(destination, "Notch.exe");
+        var stage = destination + "-" + Guid.NewGuid().ToString("N");
+        var link = Path.Combine(programs, $"Notch-{Guid.NewGuid():N}.lnk");
+        Directory.CreateDirectory(stage);
+        try
+        {
+            File.Copy(Environment.ProcessPath!, Path.Combine(stage, "Notch.exe"));
+            foreach (var name in new[] { "LICENSE", "THIRD_PARTY_LICENSES.md" })
+                if (File.Exists(Path.Combine(AppContext.BaseDirectory, name)))
+                    File.Copy(Path.Combine(AppContext.BaseDirectory, name), Path.Combine(stage, name));
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+            dynamic entry = shell.CreateShortcut(link);
+            entry.TargetPath = exe;
+            entry.WorkingDirectory = destination;
+            entry.Save();
+            Directory.Move(stage, destination);
+            try
+            {
+                File.Move(link, shortcut);
+                try
+                {
+                    launch(exe);
+                }
+                catch
+                {
+                    File.Delete(shortcut);
+                    throw;
+                }
+            }
+            catch
+            {
+                Directory.Move(destination, stage);
+                throw;
+            }
+        }
+        finally
+        {
+            Updates.Discard(link);
+            Updates.Discard(stage);
+        }
+    }
+
+    public override string? UpdatePackage => InstallLocation == null ? null : "Notch-windows-x64.zip";
 
     public override void InstallUpdate(string package, string[] arguments)
     {
         var files = package + "-files";
         ZipFile.ExtractToDirectory(package, files);
-        Updates.Replace(Path.Combine(files, "Notch"), AppContext.BaseDirectory);
-        Process.Start(Environment.ProcessPath!, arguments).Dispose();
+        var source = Path.Combine(files, "Notch");
+        if (!File.Exists(Path.Combine(source, "Notch.exe")))
+            throw new InvalidDataException("Missing Notch.exe");
+        Updates.Replace(source, AppContext.BaseDirectory, () => Process.Start(Environment.ProcessPath!, arguments).Dispose());
     }
 }

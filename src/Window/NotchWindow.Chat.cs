@@ -73,6 +73,8 @@ internal sealed partial class NotchWindow
     {
         if (_faces.TryGetValue(c.Id, out var update))
             update();
+        if (c == Chat && _page == Page.Chat)
+            RefreshUsage();
         if (_tiles.TryGetValue(c.Id, out var tile))
             RefreshTip(tile);
     }
@@ -109,19 +111,16 @@ internal sealed partial class NotchWindow
     internal void OpenChat(string id)
     {
         ShowChat(Chats.First(c => c.Id == id));
-        Select(Page.Chat);
+        if (_page == Page.Chat)
+            UpdateTyping();
+        else
+            Select(Page.Chat);
+        RefreshUsage();
+        if (_shown)
+            _ = Chat.RefreshLimits(TimeSpan.FromSeconds(15));
     }
 
     // ---------- Focus ----------
-
-    /// <summary>Hovering returns to the home page, unless a conversation is still running or has news.</summary>
-    Page HoverPage()
-    {
-        if ((Chats.FirstOrDefault(c => c.Unread) ?? (Chat.Busy ? Chat : Chats.FirstOrDefault(c => c.Busy))) is not { } next)
-            return _page is { } p && p < Page.Picker ? p : Page.Home;
-        ShowChat(next);
-        return Page.Chat;
-    }
 
     bool NeedsKeys => _page is Page.Picker or Page.Chat;
 
@@ -221,6 +220,8 @@ internal sealed partial class NotchWindow
 
     void RefreshChat()
     {
+        if (_page == Page.Chat)
+            RefreshUsage();
         var any = Chat.Messages.Count > 0;
         ChatEmpty.IsVisible = !any;
         ChatScroll.IsVisible = any;
@@ -238,11 +239,8 @@ internal sealed partial class NotchWindow
         Avalonia.Automation.AutomationProperties.SetName(ChatSend, Chat.Busy ? T("Stop") : T("Send"));
         var ready = Chat.Busy || !string.IsNullOrWhiteSpace(ChatInput.Text);
         ChatSend.IsEnabled = ready;
-        ChatSend.Background =
-            !ready ? Res("Hover")
-            : Chat.Id == "claude" ? Clay
-            : Res("Ink");
-        ChatSend.Foreground = ready && Chat.Id != "claude" ? Brushes.Black : Res("Ink");
+        ChatSend.Background = Res(ready ? "Brand" : "Hover");
+        ChatSend.Foreground = ready ? Brushes.Black : Res("Ink");
     }
 
     void OnChatText(object? s, TextChangedEventArgs e)

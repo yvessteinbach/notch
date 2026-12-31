@@ -63,13 +63,14 @@ internal sealed partial class SelfTest
             ("notices", t => t.Notices()),
             ("unix", t => t.Unix()),
             ("clis", t => t.Clis()),
+            ("release", t => t.ReleasePackage()),
             ("claude", t => t.Live("claude")),
             ("chatgpt", t => t.Live("chatgpt")),
         };
         var chosen = Array.IndexOf(options, "--only") is >= 0 and var i && i + 1 < options.Length ? options[i + 1].Split(',') : null;
         // Real conversations use up the allowance, so they only run on request.
         var run = parts
-            .Where(p => chosen?.Contains(p.Name) ?? (p.Name is not ("claude" or "chatgpt") || options.Contains("--" + p.Name)))
+            .Where(p => chosen?.Contains(p.Name) ?? (p.Name is not ("claude" or "chatgpt" or "release") || options.Contains("--" + p.Name)))
             .ToArray();
         var log = new List<string>();
         var failed = run.Length == 0 ? 1 : 0;

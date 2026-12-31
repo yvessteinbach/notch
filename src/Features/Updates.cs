@@ -14,6 +14,7 @@ internal enum UpdateState
     Loading,
     Installing,
     CheckFailed,
+    NoRelease,
     InstallFailed,
 }
 
@@ -49,6 +50,9 @@ internal sealed class Updates
     public UpdateState State { get; private set; }
     public Release? Latest { get; private set; }
     public int Percent { get; private set; }
+    public bool InstallingCopy { get; private set; }
+    public bool CopyFailed { get; private set; }
+    public bool Busy => InstallingCopy || State is UpdateState.Checking or UpdateState.Loading or UpdateState.Installing;
 
     public event Action? Changed;
 
@@ -98,14 +102,19 @@ internal sealed class Updates
 
     public async Task CheckAsync()
     {
-        if (State is UpdateState.Checking or UpdateState.Loading or UpdateState.Installing)
+        if (Busy)
             return;
         var before = State;
         Set(UpdateState.Checking);
         try
         {
             using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var found = Parse(await _http.GetStringAsync(Api, limit.Token), Platform.Current.UpdatePackage);
+            var found = await LookupAsync(Platform.Current.UpdatePackage, limit.Token);
+            if (found == null)
+            {
+                Set(Latest != null ? before : UpdateState.NoRelease);
+                return;
+            }
             if (found.Version <= Installed)
             {
                 Latest = null;
@@ -125,19 +134,65 @@ internal sealed class Updates
         }
     }
 
+    internal async Task<Release?> LookupAsync(string? package, CancellationToken token)
+    {
+        using var response = await _http.GetAsync(Api, token);
+        if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
+        {
+            response.EnsureSuccessStatusCode();
+            return Parse(await response.Content.ReadAsStringAsync(token), package);
+        }
+        // GitHub may have no designated latest release. A missing repository still fails the second request.
+        var list = await _http.GetStringAsync($"https://api.github.com/repos/{Repository}/releases?per_page=100", token);
+        using var doc = JsonDocument.Parse(list);
+        return doc
+            .RootElement.EnumerateArray()
+            .Where(r => !r.GetProperty("draft").GetBoolean() && !r.GetProperty("prerelease").GetBoolean())
+            .Where(r => Version.TryParse(r.GetProperty("tag_name").GetString()?.TrimStart('v'), out _))
+            .Select(r => Parse(r.GetRawText(), package))
+            .MaxBy(r => r.Version);
+    }
+
+    public async Task InstallCopyAsync()
+    {
+        var os = Platform.Current;
+        if (Busy || os.InstallLocation == null || os.IsInstalled)
+            return;
+        InstallingCopy = true;
+        CopyFailed = false;
+        Changed?.Invoke();
+        try
+        {
+            string[] args = ["--updated", $"{Environment.ProcessId}", .. Arguments];
+            if (os.Autostart)
+                args = ["--updated", $"{Environment.ProcessId}", "--restore-login", .. Arguments];
+            await Task.Run(() => os.InstallCopy(args));
+            Restarting?.Invoke();
+        }
+        catch (Exception e)
+        {
+            Log.Write("Installing Notch", e);
+            CopyFailed = true;
+        }
+        finally
+        {
+            InstallingCopy = false;
+            Changed?.Invoke();
+        }
+    }
+
     public async Task InstallAsync()
     {
-        if (Latest is not { } release || State is UpdateState.Checking or UpdateState.Loading or UpdateState.Installing)
+        if (Latest is not { } release || Busy)
             return;
-        // What failed once, for example for lack of permission, would fail again. By hand it still works.
-        if (release.Url == null || State == UpdateState.InstallFailed)
+        if (release.Url == null || release.Sha256 == null)
         {
             Platform.Current.Open(Page);
             return;
         }
         Percent = 0;
         Set(UpdateState.Loading);
-        var folder = Path.Combine(Settings.Folder, "update");
+        var folder = Path.Combine(Settings.Folder, "update-" + Guid.NewGuid().ToString("N"));
         try
         {
             var progress = new Progress<int>(p =>
@@ -217,7 +272,7 @@ internal sealed class Updates
     /// Puts every file from one folder into another. A running program cannot be overwritten, but it can be renamed.
     /// Files that do not belong to Notch stay untouched, and if anything goes wrong everything is put back.
     /// </summary>
-    internal static void Replace(string from, string to)
+    internal static void Replace(string from, string to, Action? launch = null)
     {
         var done = new List<(string File, bool Existed)>();
         try
@@ -232,6 +287,7 @@ internal sealed class Updates
                 done.Add((target, existed));
                 File.Move(source, target);
             }
+            launch?.Invoke();
         }
         catch
         {

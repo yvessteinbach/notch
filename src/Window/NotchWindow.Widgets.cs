@@ -170,16 +170,6 @@ internal sealed partial class NotchWindow
             Children = { frame, plus },
         };
         AutomationProperties.SetName(tile, T("Add widget"));
-        tile.PointerEntered += (_, _) =>
-        {
-            frame.Stroke = Res("Faint");
-            plus.Foreground = Res("Ink");
-        };
-        tile.PointerExited += (_, _) =>
-        {
-            frame.Stroke = Res("Hover");
-            plus.Foreground = Res("Faint");
-        };
         tile.PointerReleased += (_, e) =>
         {
             if (e.InitialPressMouseButton != MouseButton.Left || !Over(tile, e))
@@ -262,16 +252,6 @@ internal sealed partial class NotchWindow
             };
         _editTiles.Add(ShowTools);
         ShowTools();
-        tile.PointerEntered += (_, _) =>
-        {
-            if (_resize == null)
-                Hover(true);
-        };
-        tile.PointerExited += (_, _) =>
-        {
-            if (!active || _resize == null)
-                Hover(false);
-        };
         tile.PointerPressed += (_, e) =>
         {
             if (!e.Properties.IsLeftButtonPressed)
@@ -358,7 +338,6 @@ internal sealed partial class NotchWindow
             Scale(1);
             tile.ZIndex = 0;
         }
-        void Hover(bool on) => back.Background = Res(on ? "Hover" : "Raised");
 
         void ShowTools()
         {
@@ -444,8 +423,7 @@ internal sealed partial class NotchWindow
     }
 
     static readonly IBrush Green = Solid(0x32, 0xD1, 0x5B),
-        Red = Solid(0xFF, 0x5A, 0x4F),
-        Clay = Solid(0xD9, 0x77, 0x57);
+        Red = Solid(0xFF, 0x5A, 0x4F);
 
     static IBrush Solid(byte r, byte g, byte b) => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
 
@@ -503,11 +481,11 @@ internal sealed partial class NotchWindow
         }
         p.Data = Knot;
         p.Stroke = null;
-        p.Fill = Res("Ink");
+        p.Fill = Res("Brand");
         p.Stretch = Stretch.Uniform;
     }
 
-    static void DrawStar(Path p, double size)
+    void DrawStar(Path p, double size)
     {
         var g = new GeometryGroup();
         double c = size / 2,
@@ -519,7 +497,7 @@ internal sealed partial class NotchWindow
             g.Children.Add(new LineGeometry(new(c, c), new(c + r * Math.Cos(a), c + r * Math.Sin(a))));
         }
         p.Data = g;
-        p.Stroke = Clay;
+        p.Stroke = Res("Brand");
         p.StrokeThickness = w;
         p.StrokeLineCap = PenLineCap.Round;
     }

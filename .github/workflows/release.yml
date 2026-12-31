@@ -28,16 +28,35 @@ jobs:
         shell: bash
         run: grep -qF "<Version>${GITHUB_REF_NAME#v}</Version>" Notch.csproj
 
+      - name: Test the release build
+        shell: bash
+        run: |
+          framework=net10.0
+          if [[ "$RUNNER_OS" == Windows ]]; then framework=net10.0-windows10.0.19041.0; fi
+          dotnet build -c Release -f "$framework" -warnaserror
+          dotnet run -c Release --no-build -f "$framework" -- --selftest selftest --only shelf,clipboard,focus,music,board,resize,pointer,sizes,limits,chat,hud,battery,language,camera,updates,tips,notices,unix
+
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          dotnet publish -c Release -f net10.0-windows10.0.19041.0 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist/Notch
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Compress-Archive dist/Notch Notch-${{ matrix.name }}.zip
-      - if: matrix.name == 'macos-arm64' || matrix.name == 'macos-x64'
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          ./scripts/package-windows.ps1
+          $setup = Start-Process ./dist/Notch-windows-x64-Setup.exe -ArgumentList /S -Wait -PassThru
+          $app = "$env:LOCALAPPDATA\Programs\Notch"
+          if ($setup.ExitCode -or !(Test-Path "$app\Notch.exe") -or !(Test-Path "$app\Uninstall.exe")) { throw "Setup failed" }
+          $remove = Start-Process "$app\Uninstall.exe" -ArgumentList /S -Wait -PassThru
+          if ($remove.ExitCode -or (Test-Path "$app\Notch.exe")) { throw "Uninstall failed" }
+          Move-Item dist/Notch-windows-* .
+      - if: runner.os == 'macOS'
         run: |
-          sh scripts/bundle-mac.sh "$(echo ${{ matrix.name }} | cut -d- -f2)"
-          ditto -c -k --keepParent dist/Notch.app Notch-${{ matrix.name }}.zip
+          python3 -m venv "$RUNNER_TEMP/dmg"
+          source "$RUNNER_TEMP/dmg/bin/activate"
+          python -m pip install dmgbuild==1.6.5
+          sh scripts/package-mac.sh "${{ matrix.name == 'macos-arm64' && 'arm64' || 'x64' }}"
+          mv dist/Notch-macos-* .
       - if: runner.os == 'Linux'
         run: |
           dotnet publish -c Release -f net10.0 -r linux-x64 --self-contained -p:DebugType=none -o dist/Notch
@@ -55,10 +74,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v5
         with:
+          path: packages
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" Notch-* --draft --verify-tag --generate-notes --title "Notch ${GITHUB_REF_NAME#v}"
+      - name: Check packages and create draft
+        working-directory: packages
+        run: |
+          files=(Notch-macos-{arm64,x64}.{dmg,zip} Notch-windows-x64-Setup.exe Notch-windows-x64.zip Notch-linux-x64.tar.gz)
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" SHA256SUMS --draft --verify-tag --notes-file ../RELEASE_NOTES.md --title "Notch ${GITHUB_REF_NAME#v}"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -116,7 +116,6 @@ internal sealed partial class SelfTest
         var m = _window.Media;
         m.HasMedia = m.IsPlaying = m.CanSeek = true;
         m.Cover = cover;
-        m.Accent = MediaService.AccentOf(cover);
         m.Duration = TimeSpan.FromSeconds(247);
         m.Position = TimeSpan.FromSeconds(92);
         foreach (var t in new[] { "dotnet publish -c Release", "https://avaloniaui.net/" })
@@ -125,7 +124,12 @@ internal sealed partial class SelfTest
         // Language: every page in German, which reveals every text without a translation
         _window.Open(Page.Settings);
         Shot("25-settings");
-        Check("Language: starts in English", (string?)_window.HomeTab.Content == "Home" && _window.SettingsList.Children.Count == 8);
+        Check(
+            "Language: starts in English",
+            (string?)_window.HomeTab.Content == "Home"
+                && _window.SettingsList.Children.Count
+                    == (Platform.Current.InstallLocation != null && !Platform.Current.IsInstalled ? 9 : 8)
+        );
         _window.SetLanguage("de");
         await Task.Delay(100);
         Shot("de-settings");

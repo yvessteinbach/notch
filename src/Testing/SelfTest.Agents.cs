@@ -25,6 +25,19 @@ internal sealed partial class SelfTest
                 is { Session: { Used: 0.35, Now: 0.35 }, Week: null }
         );
         Check(
+            "Limits: Claude zero session and precise weekly usage",
+            ClaudeChat.ParseLimits(
+                Json(
+                    """{"response":{"response":{"rate_limits":{"five_hour":{"utilization":0},"seven_day":{"utilization_precise":56.7}}}}}"""
+                )
+            )
+                is { Session.Used: 0, Week.Used: > 0.566 and < 0.568 }
+        );
+        Check(
+            "Limits: empty Claude response is retried",
+            ClaudeChat.ParseLimits(Json("""{"response":{"response":{"rate_limits":{"five_hour":{}}}}}""")) == null
+        );
+        Check(
             "Limits: ChatGPT, even with only the weekly window",
             ChatGptChat.ParseLimits(
                 Json(

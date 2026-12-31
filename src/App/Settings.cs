@@ -10,6 +10,7 @@ public sealed class Settings
 
     /// <summary>"de", "en" or null for the system language.</summary>
     public string? Language { get; set; }
+    public HashSet<string> HiddenTabs { get; set; } = [];
     public bool RecordClipboard { get; set; } = true;
     public bool ShowLive { get; set; } = true;
 

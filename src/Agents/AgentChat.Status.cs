@@ -32,8 +32,12 @@ public abstract partial class AgentChat
     public async Task RefreshLimits(TimeSpan maxAge)
     {
         // Right after the computer has started, the first attempt often fails. Do not leave the widget empty for long.
-        if (LimitsFailed && _failures < 5 && maxAge > Retry)
-            maxAge = Retry;
+        if (LimitsFailed && _failures < 5)
+        {
+            var retry = _failures == 1 ? TimeSpan.FromSeconds(15) : Retry;
+            if (maxAge > retry)
+                maxAge = retry;
+        }
         if (_asking || DateTime.UtcNow - _asked < maxAge)
             return;
         _asking = true;
@@ -132,11 +136,19 @@ public abstract partial class AgentChat
     }
 
     /// <summary>Starts the CLI briefly, asks and waits for the one matching answer.</summary>
-    protected async Task<JsonElement?> Ask(string[] arguments, object[] messages, Func<JsonElement, bool> isAnswer)
+    protected async Task<JsonElement?> Ask(
+        string[] arguments,
+        object[] messages,
+        Func<JsonElement, bool> isAnswer,
+        Func<JsonElement, bool>? initialized = null
+    )
     {
         if (FindCli() is not { } cli)
             return null;
-        using var p = Process.Start(Info(cli, arguments))!;
+        var info = Info(cli, arguments);
+        // Usage belongs to the account and must work even when a project folder is unavailable.
+        info.WorkingDirectory = Home;
+        using var p = Process.Start(info)!;
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(25));
         try
         {
@@ -147,14 +159,24 @@ public abstract partial class AgentChat
                     error = e.Data.Trim();
             };
             p.BeginErrorReadLine();
-            foreach (var m in messages)
-                await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(m));
-            await p.StandardInput.FlushAsync();
+            async Task Send(int start, int end)
+            {
+                for (var i = start; i < end; i++)
+                    await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(messages[i]));
+                await p.StandardInput.FlushAsync();
+            }
+            await Send(0, initialized == null ? messages.Length : 1);
             while (await p.StandardOutput.ReadLineAsync(limit.Token) is { } line)
             {
                 if (!line.StartsWith('{'))
                     continue;
                 using var doc = JsonDocument.Parse(line);
+                if (initialized != null && initialized(doc.RootElement))
+                {
+                    initialized = null;
+                    await Send(1, messages.Length);
+                    continue;
+                }
                 if (isAnswer(doc.RootElement))
                     return doc.RootElement.Clone();
             }

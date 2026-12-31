@@ -145,7 +145,13 @@ internal abstract class Platform
 
     public abstract bool Autostart { get; set; }
 
-    // ---------- Updates ----------
+    // ---------- Installation and updates ----------
+
+    /// <summary>Only standalone distributions can install a copy of themselves.</summary>
+    public virtual string? InstallLocation => null;
+    public virtual bool IsInstalled => false;
+
+    public virtual void InstallCopy(string[] arguments) => throw new PlatformNotSupportedException();
 
     /// <summary>File of a release that belongs to this system. Null if this copy cannot replace itself.</summary>
     public virtual string? UpdatePackage => null;
