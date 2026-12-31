@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -73,8 +74,8 @@ internal sealed partial class SelfTest
             string.Join(
                 " ",
                 _window
-                    .WidgetGrid.Children.Where(x => (string?)ToolTip.GetTip(x) != "Add widget")
-                    .Select(x => $"{ToolTip.GetTip(x)}:{Canvas.GetLeft(x)},{Canvas.GetTop(x)},{x.Width}x{x.Height}")
+                    .WidgetGrid.Children.Where(x => AutomationProperties.GetName(x) != "Add widget")
+                    .Select(x => $"{AutomationProperties.GetName(x)}:{Canvas.GetLeft(x)},{Canvas.GetTop(x)},{x.Width}x{x.Height}")
                     .Order()
             );
         _window.SetWidget(2, "");

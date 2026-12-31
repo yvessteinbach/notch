@@ -7,9 +7,11 @@ namespace Notch;
 /// <summary>Limits and running sessions. Nothing here sends a message to a model.</summary>
 public abstract partial class AgentChat
 {
+    static readonly TimeSpan Retry = TimeSpan.FromMinutes(1);
     bool _asking,
         _looking;
     DateTime _asked;
+    int _failures;
     readonly Dictionary<string, DateTime> _busySince = [];
 
     public Limits? Limits { get; internal set; }
@@ -19,6 +21,9 @@ public abstract partial class AgentChat
     /// <summary>A session finished after working for a while, or is waiting for an answer.</summary>
     public event Action<AgentRun>? Attention;
 
+    /// <summary>The last attempt brought no limits, and there are no older ones.</summary>
+    public bool LimitsFailed => Limits == null && _failures > 0;
+
     protected abstract Task<Limits?> ReadLimits();
 
     /// <summary>Runs in the background, so it may read files.</summary>
@@ -26,6 +31,9 @@ public abstract partial class AgentChat
 
     public async Task RefreshLimits(TimeSpan maxAge)
     {
+        // Right after the computer has started, the first attempt often fails. Do not leave the widget empty for long.
+        if (LimitsFailed && _failures < 5 && maxAge > Retry)
+            maxAge = Retry;
         if (_asking || DateTime.UtcNow - _asked < maxAge)
             return;
         _asking = true;
@@ -33,8 +41,9 @@ public abstract partial class AgentChat
         {
             // On failure the last known values stay.
             if (await ReadLimits() is { } fresh)
-                Limits = fresh;
-            StatusChanged?.Invoke();
+                (Limits, _failures) = (fresh, 0);
+            else
+                _failures++;
         }
         catch (Exception e)
             when (e
@@ -46,6 +55,7 @@ public abstract partial class AgentChat
                         or OperationCanceledException
             )
         {
+            _failures++;
             Log.Write($"{Name}: limits", e);
         }
         finally
@@ -53,6 +63,7 @@ public abstract partial class AgentChat
             _asking = false;
             _asked = DateTime.UtcNow;
         }
+        StatusChanged?.Invoke();
     }
 
     public async Task RefreshRuns()
@@ -129,7 +140,12 @@ public abstract partial class AgentChat
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(25));
         try
         {
-            p.ErrorDataReceived += (_, _) => { };
+            var error = "";
+            p.ErrorDataReceived += (_, e) =>
+            {
+                if (!string.IsNullOrWhiteSpace(e.Data))
+                    error = e.Data.Trim();
+            };
             p.BeginErrorReadLine();
             foreach (var m in messages)
                 await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(m));
@@ -142,7 +158,7 @@ public abstract partial class AgentChat
                 if (isAnswer(doc.RootElement))
                     return doc.RootElement.Clone();
             }
-            return null;
+            throw new IOException(error == "" ? "The CLI ended without an answer" : error);
         }
         finally
         {

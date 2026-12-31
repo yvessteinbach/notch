@@ -22,6 +22,7 @@ internal sealed partial class NotchWindow
         if (_editing == on)
             return;
         _editing = on;
+        ForgetTip();
         foreach (var update in _editTiles)
             update();
         ShowEdit();

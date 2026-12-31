@@ -6,7 +6,7 @@ The most useful help right now is **trying Notch on a real macOS or Linux deskto
 
 ## Getting started
 
-You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and nothing else.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and nothing else.
 
 ```sh
 git clone https://github.com/yvessteinbach/notch.git
@@ -14,9 +14,9 @@ cd notch
 dotnet tool restore
 
 # Windows
-dotnet run -f net8.0-windows10.0.19041.0 -- --data dev
+dotnet run -f net10.0-windows10.0.19041.0 -- --data dev
 # macOS and Linux
-dotnet run -f net8.0 -- --data dev
+dotnet run -f net10.0 -- --data dev
 ```
 
 `--data FOLDER` runs a second, independent Notch with its own settings, next to the one you use every day.
@@ -36,19 +36,17 @@ dotnet run -f net8.0 -- --data dev
 
 `Platform` is the only place that talks to the operating system. What a system cannot do keeps the default from there, so a feature is missing instead of breaking.
 
-A new `x:Name` in `NotchWindow.axaml` needs an entry in `NotchWindow.Names.cs`. The generator that normally does this requires a newer SDK.
-
 ## Self-test
 
 ```sh
-dotnet run -c Release -f net8.0 -- --selftest out
+dotnet run -c Release -f net10.0 -- --selftest out
 ```
 
-This checks the logic and renders every state to `out` as an image, without opening a window. The result is in `out/result.txt`. On Windows, use the framework `net8.0-windows10.0.19041.0`.
+This checks the logic and renders every state to `out` as an image, without opening a window. The result is in `out/result.txt`. On Windows, use the framework `net10.0-windows10.0.19041.0`.
 
 | Option | Effect |
 |---|---|
-| `--only NAME,NAME` | Runs some parts only: `shelf`, `clipboard`, `focus`, `music`, `board`, `resize`, `pointer`, `sizes`, `limits`, `chat`, `hud`, `battery`, `language`, `camera`, `updates`, `unix`, `clis`. Parts use separate folders, so different ones can run at the same time |
+| `--only NAME,NAME` | Runs some parts only: `shelf`, `clipboard`, `focus`, `music`, `board`, `resize`, `pointer`, `sizes`, `limits`, `chat`, `hud`, `battery`, `language`, `camera`, `updates`, `tips`, `notices`, `unix`, `clis`. Parts use separate folders, so different ones can run at the same time |
 | `--claude`, `--chatgpt` | Also holds a real conversation with that CLI. **This uses up some of your limit** |
 | `--drawn-icons` | Draws the icons used on macOS and Linux, on Windows too |
 | `--sound` | Only draws the sound wave from the real audio level. Music has to be playing |
@@ -79,8 +77,8 @@ The self-test reports texts that have no German translation, so new texts need o
 They are rendered with sample data, not captured. After a visible change:
 
 ```sh
-dotnet run -c Release -f net8.0 -- --screenshots shots pages
-dotnet run -c Release -f net8.0 -- --screenshots shots demo
+dotnet run -c Release -f net10.0 -- --screenshots shots pages
+dotnet run -c Release -f net10.0 -- --screenshots shots demo
 python3 scripts/make-demo.py shots   # needs Pillow
 ```
 

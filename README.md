@@ -17,7 +17,7 @@
 Notch lives at the top centre of your screen. It shows your Claude and Codex limits, tells you when a session is done or waiting for you, and handles music, files, clipboard and a focus timer along the way.
 
 > [!NOTE]
-> Notch is at an early stage. There are no downloads yet, so you need to [build it yourself](#installation). Windows 11 is the tested platform. The macOS and Linux versions pass the automatic self-test, but **have not been used on a real desktop yet**. [Feedback is very welcome.](CONTRIBUTING.md)
+> Notch is at an early stage. Windows 11 is the tested platform. The macOS and Linux versions pass the automatic self-test, but **have not been used on a real desktop yet**. [Feedback is very welcome.](CONTRIBUTING.md)
 
 ## Features
 
@@ -27,7 +27,8 @@ Notch lives at the top centre of your screen. It shows your Claude and Codex lim
 
 - See how much of the **5-hour and weekly limits** you have used
 - A **green dot** means a session is working, an **orange dot** that it is waiting for you or has a new reply
-- Get a message when a longer task is done
+- Rest the pointer on a widget to see when the limits reset and which sessions are running
+- Get a message when a longer task is done or a session needs you, even if you were in full screen
 
 ### Chat without leaving your app
 
@@ -60,7 +61,25 @@ Notch lives at the top centre of your screen. It shows your Claude and Codex lim
 
 ## Installation
 
-You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The agent widgets also need [Claude Code](https://code.claude.com/docs) or the [Codex CLI](https://github.com/openai/codex), installed and signed in.
+Download the file for your system from the [latest release](https://github.com/yvessteinbach/notch/releases/latest), unpack it and start Notch.
+
+| System | File |
+|---|---|
+| Windows 11 | `Notch-windows-x64.zip` |
+| Mac with an M chip | `Notch-macos-arm64.zip` |
+| Mac with Intel | `Notch-macos-x64.zip` |
+| Linux (X11, or Wayland through XWayland) | `Notch-linux-x64.tar.gz` |
+
+Notch is not signed with a paid certificate, so your system may warn you at the first start:
+
+- **Windows:** click **More info**, then **Run anyway**.
+- **macOS:** move Notch to Applications and open it. Then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+The agent widgets also need [Claude Code](https://code.claude.com/docs) or the [Codex CLI](https://github.com/openai/codex), installed and signed in.
+
+### Build it yourself
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```sh
 git clone https://github.com/yvessteinbach/notch.git
@@ -70,7 +89,7 @@ cd notch
 **Windows 11**
 
 ```powershell
-dotnet publish -c Release -f net8.0-windows10.0.19041.0 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist
+dotnet publish -c Release -f net10.0-windows10.0.19041.0 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist
 dist\Notch.exe
 ```
 
@@ -84,7 +103,7 @@ open dist/Notch.app
 **Linux** (X11, or Wayland through XWayland)
 
 ```sh
-dotnet publish -c Release -f net8.0 -r linux-x64 --self-contained -o dist
+dotnet publish -c Release -f net10.0 -r linux-x64 --self-contained -o dist
 ./dist/Notch
 ```
 

@@ -183,6 +183,9 @@ internal sealed class MacPlatform : UnixPlatform
     /// <summary>The second bit of the occlusion state means that at least a part of the window can be seen.</summary>
     bool Visible => (Mac.Send(_window, "occlusionState") & 2) != 0;
 
+    /// <summary>In full screen, or while the display sleeps or is locked.</summary>
+    public override bool Covered => _window != IntPtr.Zero && !Visible;
+
     public override string ClipboardKeys => "⌃⌥V";
     public override IReadOnlyList<string> PrivateFormats => ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType"];
 

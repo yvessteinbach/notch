@@ -12,7 +12,7 @@ version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Notch.csproj)
 app=dist/Notch.app/Contents
 
 rm -rf dist/Notch.app
-dotnet publish -c Release -f net8.0 -r "osx-$arch" --self-contained -p:DebugType=none -o "$app/MacOS"
+dotnet publish -c Release -f net10.0 -r "osx-$arch" --self-contained -p:DebugType=none -o "$app/MacOS"
 
 # Only code may sit next to the program, otherwise signing fails.
 mkdir -p "$app/Resources"

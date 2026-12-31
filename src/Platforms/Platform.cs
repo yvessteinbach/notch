@@ -58,6 +58,9 @@ internal abstract class Platform
     public virtual bool MovingWindow => false;
     public virtual bool FullscreenApp => false;
 
+    /// <summary>The window is there, but nobody can see it right now, so messages should wait.</summary>
+    public virtual bool Covered => false;
+
     /// <summary>Notch may take the focus for typing. Afterwards it returns to the previous app, unless <paramref name="giveBack"/> is false.</summary>
     public virtual void SetTyping(Window window, bool on, bool giveBack)
     {

@@ -59,6 +59,8 @@ internal sealed partial class SelfTest
             ("language", t => t.Languages()),
             ("camera", t => t.Camera()),
             ("updates", t => t.Updating()),
+            ("tips", t => t.Tips()),
+            ("notices", t => t.Notices()),
             ("unix", t => t.Unix()),
             ("clis", t => t.Clis()),
             ("claude", t => t.Live("claude")),
@@ -115,8 +117,13 @@ internal sealed partial class SelfTest
         End(Math.Min(failed, 100));
     }
 
-    internal static void End(int code) =>
-        ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Shutdown(code);
+    internal static void End(int code)
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.Shutdown(code);
+        else
+            Environment.Exit(code);
+    }
 
     // ---------- Helpers ----------
 

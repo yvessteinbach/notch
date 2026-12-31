@@ -18,7 +18,7 @@ public sealed class ClaudeChat(Settings settings) : AgentChat("claude", "Claude"
 
     protected override string? FindCli() => InPath("claude");
 
-    protected override string Missing => T("The Claude CLI was not found. Install Claude Code and try again.");
+    public override string Missing => T("The Claude CLI was not found. Install Claude Code and try again.");
 
     // Permissions follow the CLI settings. Whatever would need a prompt is declined here.
     protected override IEnumerable<string> Arguments() =>

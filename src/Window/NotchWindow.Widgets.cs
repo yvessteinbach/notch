@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
@@ -71,6 +72,7 @@ internal sealed partial class NotchWindow
 
     void BuildGrid(string? dropped = null, Vector offset = default)
     {
+        ForgetTip();
         // Where the tiles are visible right now. They glide to their new place from there.
         var before = _tiles.ToDictionary(
             t => t.Key,
@@ -167,7 +169,7 @@ internal sealed partial class NotchWindow
             Cursor = Hand,
             Children = { frame, plus },
         };
-        ToolTip.SetTip(tile, T("Add widget"));
+        AutomationProperties.SetName(tile, T("Add widget"));
         tile.PointerEntered += (_, _) =>
         {
             frame.Stroke = Res("Faint");
@@ -206,7 +208,7 @@ internal sealed partial class NotchWindow
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new(-4, -4, 0, 0),
         };
-        ToolTip.SetTip(remove, T("Remove widget"));
+        AutomationProperties.SetName(remove, T("Remove widget"));
         remove.Click += (_, _) => SetWidget(area.Slot, "");
         var edges = EdgesOf(id, area);
         var corner = CornerOf(area, edges);
@@ -231,7 +233,12 @@ internal sealed partial class NotchWindow
             RenderTransform = new TransformGroup { Children = { scale, tilt, move } },
             Children = { back, Face(id, _faces, area.W, area.H), grip, remove },
         };
-        ToolTip.SetTip(tile, Notch.Widgets.NameOf(id));
+        AutomationProperties.SetName(tile, Notch.Widgets.NameOf(id));
+        // The other widgets show everything themselves, and so does an app with room for its name.
+        if (Chats.FirstOrDefault(c => c.Id == id) is { } chat)
+            Tip.SetContent(tile, () => AgentCard(chat));
+        else if (area is { W: 1, H: 1 } && Notch.Widgets.AppOf(id) is { } app)
+            Tip.SetContent(tile, app.Name);
 
         Point start = default;
         bool down = false,

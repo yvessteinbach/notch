@@ -68,8 +68,6 @@ internal sealed partial class NotchWindow
             ring.Fill = LimitColor(ring.Value, id == "claude" ? Clay : Res("Ink"));
             session(chat.Limits?.Session);
             week(chat.Limits?.Week);
-            if (faces == _faces && _tiles.TryGetValue(id, out var tile))
-                ToolTip.SetTip(tile, AgentTip(chat, text));
         };
         if (small)
             return logo;
@@ -122,23 +120,6 @@ internal sealed partial class NotchWindow
         return (T("Ready"), null);
     }
 
-    static string AgentTip(AgentChat chat, string status)
-    {
-        var lines = new List<string> { $"{chat.Name}  ·  {status}" };
-        lines.AddRange(
-            chat.Runs.Where(r => r.State != RunState.Idle)
-                .Take(6)
-                .Select(r => $"{(r.State == RunState.Waiting ? T("Waiting") : T("Working"))}: {Short(r.Name, 48)}")
-        );
-        if (chat.Limits is not { } l)
-            lines.Add(T("Limits not known yet"));
-        else
-            foreach (var (name, limit) in new[] { (T("5 hours"), l.Session), (T("Week"), l.Week) })
-                if (limit is { } x)
-                    lines.Add(T("{0}: {1} used", name, Percent(x.Now * 100)) + (ResetText(x, true) is { } until ? $", {until}" : ""));
-        return string.Join("\n", lines);
-    }
-
     /// <summary>For another day, the weekday is enough on the tile.</summary>
     static string? ResetText(Limit l, bool exact = false) =>
         l.Resets is not { } at || at < DateTimeOffset.Now ? null
@@ -150,9 +131,9 @@ internal sealed partial class NotchWindow
         : used >= 0.75 ? Res("Amber")
         : normal;
 
-    (Control Row, Action<Limit?> Set) LimitBar(string label, bool wide)
+    (Control Row, Action<Limit?> Set) LimitBar(string label, bool wide, int? width = null)
     {
-        var (row, set, name, value, fill) = BarParts(label, wide ? 2 : 1, 1);
+        var (row, set, name, value, fill) = BarParts(label, width ?? (wide ? 2 : 1), 1);
         return (
             row,
             limit =>

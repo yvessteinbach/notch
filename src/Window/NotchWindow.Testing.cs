@@ -25,7 +25,12 @@ internal sealed partial class NotchWindow
         UpdateNotch();
     }
 
-    internal void ToastForTest(string t) => Toast("", t, 60);
+    internal void ToastForTest(string t) => ShowToast("", t, 60);
+
+    internal void EndToastForTest()
+    {
+        EndToast();
+    }
 
     internal void CutoutForTest(Size size)
     {

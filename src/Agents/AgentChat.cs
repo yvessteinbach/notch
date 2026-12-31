@@ -43,7 +43,7 @@ public abstract partial class AgentChat(string id, string name) : IDisposable
 
     protected abstract string? FindCli();
     public bool Installed => FindCli() != null;
-    protected abstract string Missing { get; }
+    public abstract string Missing { get; }
     protected abstract IEnumerable<string> Arguments();
     protected abstract IEnumerable<string> ResumeArguments(string session);
 

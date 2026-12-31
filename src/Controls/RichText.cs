@@ -34,8 +34,8 @@ internal sealed class RichText : SelectableTextBlock
         base.OnPointerMoved(e);
         var link = LinkAt(e.GetPosition(this));
         Cursor = link != null ? Hand : Beam;
-        if (!Equals(ToolTip.GetTip(this), link))
-            ToolTip.SetTip(this, link);
+        if (!Equals(Tip.GetContent(this), link))
+            Tip.SetContent(this, link);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)

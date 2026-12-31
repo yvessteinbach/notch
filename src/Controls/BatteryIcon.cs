@@ -38,10 +38,10 @@ public sealed class BatteryIcon : Control
             $"{T("Battery")} {Percent(level * 100)}"
             + (plugged ? "  ·  " + T("plugged in") : "")
             + (saver ? "  ·  " + T("battery saver") : "");
-        if (_state == (level, saver, plugged) && tip.Equals(ToolTip.GetTip(this)))
+        if (_state == (level, saver, plugged) && tip.Equals(Tip.GetContent(this)))
             return;
         _state = (level, saver, plugged);
-        ToolTip.SetTip(this, tip);
+        Tip.SetContent(this, tip);
         InvalidateVisual();
     }
 
@@ -49,7 +49,7 @@ public sealed class BatteryIcon : Control
     public override void Render(DrawingContext dc)
     {
         var (level, saver, plugged) = _state;
-        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, 27, 13)); // tooltip in the gaps too
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, 27, 13)); // the pointer counts in the gaps too
         dc.DrawRectangle(null, Outline, new Rect(0.5, 0.5, 23, 12), 3.8, 3.8);
         using (dc.PushClip(new Rect(25, 0, 2, 13)))
             dc.DrawEllipse(Frame, null, new Point(25, 6.5), 1.6, 2.2);

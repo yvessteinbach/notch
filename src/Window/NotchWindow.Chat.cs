@@ -40,12 +40,20 @@ internal sealed partial class NotchWindow
             c.StatusChanged += () => RefreshAgent(c);
             c.Attention += run =>
             {
-                if (_settings.ShowAgents && !_open)
-                    Toast(
-                        run.State == RunState.Waiting ? "\uE7BA" : "\uE73E",
-                        $"{(run.State == RunState.Waiting ? T("{0} is waiting for you", c.Name) : T("{0} is done", c.Name))}  ·  {Short(run.Name, 34)}",
-                        6
-                    );
+                // The widget already shows it.
+                if (!_settings.ShowAgents || _open && _page == Page.Home && _tiles.ContainsKey(c.Id))
+                    return;
+                var waiting = run.State == RunState.Waiting;
+                Notify(
+                    $"{c.Id} {run.Id}",
+                    waiting ? "\uE7BA" : "\uE73E",
+                    $"{(waiting ? T("{0} is waiting for you", c.Name) : T("{0} is done", c.Name))}  ·  {Short(run.Name, 34)}",
+                    6,
+                    // By the time it is shown, the question may be answered or the next task running.
+                    () =>
+                        c.Runs.FirstOrDefault(r => r.Id == run.Id) is var now
+                        && (waiting ? now?.State == RunState.Waiting : now?.State != RunState.Busy)
+                );
             };
             c.Finished += ok =>
             {
@@ -53,8 +61,7 @@ internal sealed partial class NotchWindow
                 if (_open && _page == Page.Chat && c == Chat)
                     return;
                 c.Unread = true;
-                if (!_open)
-                    Toast("\uE8BD", ok ? T("{0} has replied", c.Name) : T("{0} could not reply", c.Name), 6);
+                Notify(c.Id, "\uE8BD", ok ? T("{0} has replied", c.Name) : T("{0} could not reply", c.Name), 6, () => c.Unread);
             };
         }
         DrawLogo(ChatLogo, 34, Chat.Id);
@@ -66,15 +73,20 @@ internal sealed partial class NotchWindow
     {
         if (_faces.TryGetValue(c.Id, out var update))
             update();
+        if (_tiles.TryGetValue(c.Id, out var tile))
+            RefreshTip(tile);
     }
 
-    /// <summary>Only for widgets on the board: sessions every two seconds, limits every ten minutes.</summary>
-    void SampleAgents()
+    /// <summary>Sessions every two seconds, also without a widget because of the messages. Limits every ten minutes, only for widgets.</summary>
+    internal void SampleAgents()
     {
-        foreach (var c in Chats.Where(c => _tiles.ContainsKey(c.Id)))
+        foreach (var c in Chats)
         {
-            _ = c.RefreshRuns();
-            _ = c.RefreshLimits(TimeSpan.FromMinutes(_open ? 1 : 10));
+            var visible = _tiles.ContainsKey(c.Id);
+            if (visible || _settings.ShowAgents)
+                _ = c.RefreshRuns();
+            if (visible)
+                _ = c.RefreshLimits(TimeSpan.FromMinutes(_open ? 1 : 10));
         }
     }
 
@@ -221,9 +233,9 @@ internal sealed partial class NotchWindow
             "Folder: {0}",
             Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) is { Length: > 0 } n ? n : folder
         );
-        ToolTip.SetTip(ChatFolder, T("{0} works in {1}. Click to change.", Chat.Name, folder));
+        Tip.SetContent(ChatFolder, T("{0} works in {1}. Click to change.", Chat.Name, folder));
         ChatSend.Content = Chat.Busy ? "\uE71A" : "\uE74A";
-        ToolTip.SetTip(ChatSend, Chat.Busy ? T("Stop") : T("Send"));
+        Avalonia.Automation.AutomationProperties.SetName(ChatSend, Chat.Busy ? T("Stop") : T("Send"));
         var ready = Chat.Busy || !string.IsNullOrWhiteSpace(ChatInput.Text);
         ChatSend.IsEnabled = ready;
         ChatSend.Background =

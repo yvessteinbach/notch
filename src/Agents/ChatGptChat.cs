@@ -27,7 +27,7 @@ public sealed class ChatGptChat(Settings settings) : AgentChat("chatgpt", "ChatG
 
     protected override string? FindCli() => InPath("codex");
 
-    protected override string Missing => T("The Codex CLI was not found. Install it, sign in with “codex login” and try again.");
+    public override string Missing => T("The Codex CLI was not found. Install it, sign in with “codex login” and try again.");
 
     protected override IEnumerable<string> Arguments() => ["app-server"];
 

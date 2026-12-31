@@ -100,7 +100,8 @@ internal sealed partial class NotchWindow
                 label,
             },
         };
-        ToolTip.SetTip(tile, name);
+        // Only if there was no room for the whole name.
+        Tip.SetContent(tile, () => label.TextLayout.TextLines.Any(l => l.HasCollapsed) ? name : null);
         tile.PointerEntered += (_, _) =>
         {
             back.Background = Res("Hover");

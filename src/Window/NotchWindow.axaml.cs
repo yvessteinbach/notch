@@ -94,10 +94,11 @@ internal sealed partial class NotchWindow : Window
         Media.Changed += RefreshMedia;
         Media.TrackChanged += () =>
         {
-            if (_settings.ShowLive)
-                Toast("", $"{Media.Title}  ·  {Media.Artist}".TrimEnd(' ', '·'), 3);
+            if (_settings.ShowLive && !_noticing)
+                ShowToast("", $"{Media.Title}  ·  {Media.Artist}".TrimEnd(' ', '·'), 3);
         };
         Timer.Changed += RefreshFocus;
+        InitTip();
         InitChat();
         InitWidgets();
         InitHud();
@@ -105,7 +106,8 @@ internal sealed partial class NotchWindow : Window
         Timer.Finished += () =>
         {
             Os.Beep();
-            Toast("\uE73E", T("Time's up. Take a break."), 8);
+            if (!_open || _page != Page.Focus)
+                Notify("focus", "\uE73E", T("Time's up. Take a break."), 8);
         };
 
         foreach (var m in new[] { 5, 15, 25, 50 })
@@ -126,12 +128,7 @@ internal sealed partial class NotchWindow : Window
             Presets.Children.Add(b);
         }
 
-        _toastEnd.Tick += (_, _) =>
-        {
-            _toastEnd.Stop();
-            _toast = null;
-            UpdateNotch();
-        };
+        _toastEnd.Tick += (_, _) => EndToast();
         _poll.Tick += (_, _) => Poll();
         _wave.Tick += (_, _) => LiveWave.Push(Os.Peak());
         AddHandler(DragDrop.DragEnterEvent, OnDrag);
@@ -252,6 +249,7 @@ internal sealed partial class NotchWindow : Window
                 }
                 UpdateVolumeKeys();
             }
+            NextNotice();
             if (!_hidden)
                 Os.KeepOnTop();
             if (_open)
@@ -297,6 +295,9 @@ internal sealed partial class NotchWindow : Window
                 if (now - _outsideSince > 380)
                     Collapse();
             }
+            // The system does not always report that the pointer has left.
+            if (!inside)
+                ForgetTip();
             if (!inside || !down)
                 DropFrame.Stroke = DropIdle;
             return;
@@ -355,18 +356,29 @@ internal sealed partial class NotchWindow : Window
             return;
         _open = _pinned = _pasteMode = false;
         EditMode(false);
+        ForgetTip();
         _insideSince = 0;
         UpdateTyping();
         UpdateNotch();
+        NextNotice();
     }
 
-    void Toast(string icon, string text, double seconds)
+    void ShowToast(string icon, string text, double seconds)
     {
         _toast = (icon, text);
         _toastEnd.Stop();
         _toastEnd.Interval = TimeSpan.FromSeconds(seconds);
         _toastEnd.Start();
         UpdateNotch();
+    }
+
+    void EndToast()
+    {
+        _toastEnd.Stop();
+        _toast = null;
+        _noticing = false;
+        UpdateNotch();
+        NextNotice();
     }
 
     /// <summary>Derives the size and content of the notch from the current state.</summary>
@@ -505,7 +517,8 @@ internal sealed partial class NotchWindow : Window
         // Extra room for the curved corners and the overshoot of the spring.
         double w = (moving ? Math.Max(_w.Value, _w.Target) : _w.Target) + 48,
             h = (moving ? Math.Max(_h.Value, _h.Target) : _h.Target) + (moving ? 12 : 2);
-        Os.SetInputArea(this, new Rect((Width - w) / 2, 0, w, h));
+        var area = new Rect((Width - w) / 2, 0, w, h);
+        Os.SetInputArea(this, TipArea is { } tip ? area.Union(tip) : area);
     }
 
     void Fade(Control el, bool show)
@@ -569,6 +582,7 @@ internal sealed partial class NotchWindow : Window
         if (_page == page)
             return;
         _page = page;
+        ForgetTip();
         RadioButton[] tabs = [HomeTab, ShelfTab, ClipboardTab, FocusTab];
         for (var i = 0; i < tabs.Length; i++)
             tabs[i].IsChecked = i == (int)page;

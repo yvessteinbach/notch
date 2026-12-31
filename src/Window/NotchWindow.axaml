@@ -55,7 +55,7 @@
           <TextBlock x:Name="Clock" FontWeight="SemiBold" FontFeatures="tnum"/>
         </StackPanel>
 
-        <Button x:Name="Gear" Theme="{StaticResource IconButton}" Content="&#xE713;" FontSize="14" Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,18,0" Click="OnSettings" ToolTip.Tip="{l:Tr 'Settings'}"/>
+        <Button x:Name="Gear" Theme="{StaticResource IconButton}" Content="&#xE713;" FontSize="14" Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,18,0" Click="OnSettings" AutomationProperties.Name="{l:Tr 'Settings'}"/>
         <Button x:Name="EditDone" Theme="{StaticResource TextButton}" Content="{l:Tr 'Done'}" Background="{StaticResource Amber}" Foreground="#1A1200" FontWeight="SemiBold" Height="28" Padding="16,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,24,0" IsVisible="False" Click="OnEditDone"/>
 
         <!-- Home -->
@@ -81,9 +81,9 @@
                   <TextBlock x:Name="TimeEnd" FontSize="11" Foreground="{StaticResource Muted}" FontFeatures="tnum" HorizontalAlignment="Right"/>
                 </Grid>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,-3,0,-4">
-                  <Button Theme="{StaticResource IconButton}" Content="&#xF8AC;" Click="OnPrevious" ToolTip.Tip="{l:Tr 'Previous'}"/>
-                  <Button x:Name="PlayButton" Theme="{StaticResource IconButton}" FontSize="20" Width="40" Height="40" Margin="10,0" Click="OnPlayPause" ToolTip.Tip="{l:Tr 'Play / Pause'}"/>
-                  <Button Theme="{StaticResource IconButton}" Content="&#xF8AD;" Click="OnNext" ToolTip.Tip="{l:Tr 'Next'}"/>
+                  <Button Theme="{StaticResource IconButton}" Content="&#xF8AC;" Click="OnPrevious" AutomationProperties.Name="{l:Tr 'Previous'}"/>
+                  <Button x:Name="PlayButton" Theme="{StaticResource IconButton}" FontSize="20" Width="40" Height="40" Margin="10,0" Click="OnPlayPause" AutomationProperties.Name="{l:Tr 'Play / Pause'}"/>
+                  <Button Theme="{StaticResource IconButton}" Content="&#xF8AD;" Click="OnNext" AutomationProperties.Name="{l:Tr 'Next'}"/>
                 </StackPanel>
               </StackPanel>
             </Grid>
@@ -105,13 +105,13 @@
             <ItemsControl x:Name="ShelfList" Focusable="False">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate><DataTemplate x:DataType="l:ShelfItem">
-                <Grid Classes="tile" Width="100" Height="116" Margin="0,0,8,0" Background="Transparent" Cursor="Hand" ToolTip.Tip="{Binding FullPath}"
+                <Grid Classes="tile" Width="100" Height="116" Margin="0,0,8,0" Background="Transparent" Cursor="Hand" l:Tip.Content="{Binding FullPath}"
                       PointerPressed="OnTileDown" PointerMoved="OnTileMove" PointerReleased="OnTileUp">
                   <Border Classes="back" Classes.on="{Binding Selected}" CornerRadius="14" BorderThickness="1.5"/>
                   <Image Source="{Binding Icon}" Width="56" Height="56" VerticalAlignment="Top" Margin="0,14,0,0" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                   <l:Icon Code="{Binding Glyph}" IsVisible="{Binding NoIcon}" FontSize="38" Foreground="{StaticResource Muted}" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,23,0,0"/>
                   <TextBlock Text="{Binding Name}" FontSize="11.5" TextAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Bottom" Margin="9,0,9,13"/>
-                  <Button Classes="x" Theme="{StaticResource IconButton}" Content="&#xE711;" FontSize="9" Width="22" Height="22" Background="#3A3A3E" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Click="OnTileRemove" ToolTip.Tip="{l:Tr 'Remove from shelf'}"/>
+                  <Button Classes="x" Theme="{StaticResource IconButton}" Content="&#xE711;" FontSize="9" Width="22" Height="22" Background="#3A3A3E" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Click="OnTileRemove" AutomationProperties.Name="{l:Tr 'Remove from shelf'}"/>
                 </Grid>
               </DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -121,7 +121,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
               <Button x:Name="ZipButton" Theme="{StaticResource TextButton}" Content="{l:Tr 'Create ZIP'}" Click="OnZip"/>
               <Button Theme="{StaticResource TextButton}" Content="{l:Tr 'Copy'}" Margin="8,0" Click="OnShelfCopy"/>
-              <Button Theme="{StaticResource TextButton}" Content="{l:Tr 'Clear'}" Click="OnShelfClear" ToolTip.Tip="{l:Tr 'Only removes the links, not the files'}"/>
+              <Button Theme="{StaticResource TextButton}" Content="{l:Tr 'Clear'}" Click="OnShelfClear" l:Tip.Content="{l:Tr 'Only removes the links, not the files'}"/>
             </StackPanel>
           </Grid>
         </Grid>
@@ -143,7 +143,7 @@
                     <Border Width="34" Height="26" CornerRadius="5" ClipToBounds="True" IsVisible="{Binding IsImage}"><Image Source="{Binding Image}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                     <TextBlock Grid.Column="1" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                     <TextBlock Classes="time" Grid.Column="2" Text="{Binding Time}" FontSize="11.5" Foreground="{StaticResource Faint}" FontFeatures="tnum" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                    <Button Classes="x" Grid.Column="2" Theme="{StaticResource IconButton}" Content="&#xE711;" FontSize="10" Width="28" Height="28" HorizontalAlignment="Right" Margin="0,0,8,0" Click="OnClipRemove" ToolTip.Tip="{l:Tr 'Remove from history'}"/>
+                    <Button Classes="x" Grid.Column="2" Theme="{StaticResource IconButton}" Content="&#xE711;" FontSize="10" Width="28" Height="28" HorizontalAlignment="Right" Margin="0,0,8,0" Click="OnClipRemove" AutomationProperties.Name="{l:Tr 'Remove from history'}"/>
                   </Grid>
                 </Border>
               </DataTemplate></ItemsControl.ItemTemplate>
@@ -218,7 +218,7 @@
             <Button x:Name="ChatFolder" Theme="{StaticResource QuietButton}" HorizontalAlignment="Left" MaxWidth="300" Click="OnChatFolder"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
               <Button x:Name="ChatNew" Theme="{StaticResource QuietButton}" Content="{l:Tr 'New chat'}" Click="OnChatNew"/>
-              <Button Theme="{StaticResource QuietButton}" Content="{l:Tr 'Open in terminal'}" Click="OnChatTerminal" ToolTip.Tip="{l:Tr 'Continue this conversation in the full CLI'}"/>
+              <Button Theme="{StaticResource QuietButton}" Content="{l:Tr 'Open in terminal'}" Click="OnChatTerminal" l:Tip.Content="{l:Tr 'Continue this conversation in the full CLI'}"/>
             </StackPanel>
           </Grid>
         </Grid>
@@ -229,5 +229,9 @@
         </StackPanel>
       </Grid>
     </Grid>
+    <!-- ===== What the pointer rests on ===== -->
+    <Canvas IsHitTestVisible="False">
+      <Border x:Name="TipCard" Background="#000000" BorderBrush="#343438" BorderThickness="1" Opacity="0" IsVisible="False"/>
+    </Canvas>
   </Grid>
 </Window>

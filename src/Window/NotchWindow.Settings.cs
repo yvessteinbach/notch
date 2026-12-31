@@ -15,7 +15,7 @@ internal sealed partial class NotchWindow
         BuildSettings();
         Lang.Changed += Relabel;
         Updates.Changed += RefreshUpdate;
-        Updates.Found += version => Toast("\uE896", T("Notch {0} is available", version), 8);
+        Updates.Found += version => Notify("update", "\uE896", T("Notch {0} is available", version), 8, () => Updates.Latest != null);
     }
 
     void OnSettings(object? s, RoutedEventArgs e) => Select(_page == Page.Settings ? Page.Home : Page.Settings);
@@ -34,8 +34,6 @@ internal sealed partial class NotchWindow
                 Content = name,
                 IsChecked = _settings.Language == code,
             };
-            if (code == null)
-                ToolTip.SetTip(b, T("Same as the system"));
             b.IsCheckedChanged += (_, _) =>
             {
                 if (b.IsChecked == true && _settings.Language != code)
